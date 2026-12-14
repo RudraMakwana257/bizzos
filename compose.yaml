@@ -1,0 +1,76 @@
+services:
+  postgres-control:
+    image: postgres:17-alpine
+    container_name: bizzos-postgres-control
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: bizzos_control
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_CONTROL_PASSWORD:-postgres_dev}
+    ports:
+      - '5432:5432'
+    volumes:
+      - postgres_control_data:/var/lib/postgresql/data
+      - ./infrastructure/docker/postgres-init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U postgres -d bizzos_control']
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+
+  postgres-tenant:
+    image: postgres:17-alpine
+    container_name: bizzos-postgres-tenant
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: bizzos_tenant
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_TENANT_PASSWORD:-postgres_dev}
+    ports:
+      - '5433:5432'
+    volumes:
+      - postgres_tenant_data:/var/lib/postgresql/data
+      - ./infrastructure/docker/postgres-init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U postgres -d bizzos_tenant']
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+
+  valkey-cache:
+    image: valkey/valkey:8-alpine
+    container_name: bizzos-valkey-cache
+    restart: unless-stopped
+    command:
+      ['valkey-server', '--maxmemory', '256mb', '--maxmemory-policy', 'allkeys-lru', '--save', '']
+    ports:
+      - '6379:6379'
+    healthcheck:
+      test: ['CMD', 'valkey-cli', 'ping']
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 5s
+
+  valkey-queue:
+    image: valkey/valkey:8-alpine
+    container_name: bizzos-valkey-queue
+    restart: unless-stopped
+    command: ['valkey-server', '--maxmemory-policy', 'noeviction', '--appendonly', 'yes']
+    ports:
+      - '6380:6379'
+    volumes:
+      - valkey_queue_data:/data
+    healthcheck:
+      test: ['CMD', 'valkey-cli', 'ping']
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 5s
+
+volumes:
+  postgres_control_data:
+  postgres_tenant_data:
+  valkey_queue_data:
