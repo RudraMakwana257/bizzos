@@ -1,0 +1,29 @@
+{
+  "name": "@bizzos/database",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint .",
+    "test": "vitest run",
+    "db:types": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@bizzos/domain-kernel": "workspace:*",
+    "kysely": "^0.28.2",
+    "pg": "^8.14.1"
+  },
+  "devDependencies": {
+    "@testcontainers/postgresql": "^10.22.0",
+    "@types/pg": "^8.11.11",
+    "testcontainers": "^10.22.0"
+  }
+}

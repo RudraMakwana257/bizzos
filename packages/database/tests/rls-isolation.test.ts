@@ -1,0 +1,250 @@
+import { readFile } from 'node:fs/promises';
+import { dirname, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { generateUuidV7 } from '@bizzos/domain-kernel';
+import { PostgreSqlContainer, type StartedPostgreSqlContainer } from '@testcontainers/postgresql';
+import type { Kysely } from 'kysely';
+import type { Pool } from 'pg';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import {
+  createPgPool,
+  createTenantDb,
+  runMigrations,
+  type TenantDatabase,
+  withTenantTransaction,
+} from '../src/index.js';
+
+const INIT_ROLES_SQL_PATH = resolve(
+  dirname(fileURLToPath(import.meta.url)),
+  '../../../infrastructure/docker/postgres-init/01-init-roles.sql',
+);
+
+describe('PostgreSQL 17 RLS isolation & pooled connection safety', () => {
+  let container: StartedPostgreSqlContainer | undefined;
+  let adminPool: Pool | undefined;
+  let migrationPool: Pool | undefined;
+  let runtimePool: Pool | undefined;
+  let tenantDb: Kysely<TenantDatabase> | undefined;
+
+  function db(): Kysely<TenantDatabase> {
+    if (!tenantDb) {
+      throw new Error('tenantDb not initialized');
+    }
+    return tenantDb;
+  }
+
+  function pool(): Pool {
+    if (!runtimePool) {
+      throw new Error('runtimePool not initialized');
+    }
+    return runtimePool;
+  }
+
+  const tenantA = generateUuidV7();
+  const tenantB = generateUuidV7();
+  const entityA = generateUuidV7();
+  const entityB = generateUuidV7();
+
+  beforeAll(async () => {
+    container = await new PostgreSqlContainer('postgres:17-alpine')
+      .withDatabase('bizzos_test')
+      .withUsername('postgres')
+      .withPassword('postgres')
+      .start();
+
+    const host = container.getHost();
+    const port = container.getPort();
+    const database = container.getDatabase();
+
+    adminPool = createPgPool({
+      host,
+      port,
+      database,
+      user: container.getUsername(),
+      password: container.getPassword(),
+    });
+
+    const initRolesSql = await readFile(INIT_ROLES_SQL_PATH, 'utf8');
+    await adminPool.query(initRolesSql);
+
+    migrationPool = createPgPool({
+      host,
+      port,
+      database,
+      user: 'migration_owner',
+      password: 'migration_owner_dev',
+    });
+
+    const firstRun = await runMigrations(migrationPool);
+    expect(firstRun.applied).toEqual([
+      '20261214000100_control_plane_core.sql',
+      '20261214000200_tenant_plane_core.sql',
+    ]);
+
+    const secondRun = await runMigrations(migrationPool);
+    expect(secondRun.applied).toEqual([]);
+    expect(secondRun.skipped).toEqual(firstRun.applied);
+
+    // Single-connection pool enforces connection reuse across sequential operations (T-FND-002).
+    runtimePool = createPgPool({
+      host,
+      port,
+      database,
+      user: 'business_runtime',
+      password: 'business_runtime_dev',
+      max: 1,
+    });
+
+    tenantDb = createTenantDb(runtimePool);
+
+    // Seed baseline rows for Tenant A and Tenant B under their own RLS contexts.
+    await withTenantTransaction(tenantDb, tenantA, async (trx) => {
+      await trx
+        .insertInto('legal_entities')
+        .values({
+          tenant_id: tenantA,
+          id: entityA,
+          name: 'Tenant A Corp',
+          country_code: 'IN',
+          currency_code: 'INR',
+          tax_id: '27AAACA1234A1Z5',
+          status: 'active',
+        })
+        .execute();
+    });
+
+    await withTenantTransaction(tenantDb, tenantB, async (trx) => {
+      await trx
+        .insertInto('legal_entities')
+        .values({
+          tenant_id: tenantB,
+          id: entityB,
+          name: 'Tenant B Ltd',
+          country_code: 'US',
+          currency_code: 'USD',
+          tax_id: null,
+          status: 'active',
+        })
+        .execute();
+    });
+  }, 300_000);
+
+  afterAll(async () => {
+    if (tenantDb) await tenantDb.destroy();
+    if (migrationPool) await migrationPool.end();
+    if (adminPool) await adminPool.end();
+    if (container) await container.stop();
+  }, 60_000);
+
+  it('T-FND-001: fails closed on cross-tenant queries, writes, and composite FK attempts', async () => {
+    // Tenant B cannot read Tenant A's legal entity.
+    const tenantBEntities = await withTenantTransaction(db(), tenantB, async (trx) =>
+      trx.selectFrom('legal_entities').selectAll().execute(),
+    );
+    expect(tenantBEntities.map((e) => e.id)).toEqual([entityB]);
+
+    // Tenant B cannot insert a row claiming Tenant A's tenant_id.
+    await expect(
+      withTenantTransaction(db(), tenantB, async (trx) => {
+        await trx
+          .insertInto('legal_entities')
+          .values({
+            tenant_id: tenantA,
+            id: generateUuidV7(),
+            name: 'Spoofed A',
+            country_code: 'IN',
+            currency_code: 'INR',
+            tax_id: null,
+            status: 'active',
+          })
+          .execute();
+      }),
+    ).rejects.toThrow(/row-level security/i);
+
+    // Tenant B cannot reference Tenant A's legal_entity_id via composite FK (tenant_id, legal_entity_id).
+    await expect(
+      withTenantTransaction(db(), tenantB, async (trx) => {
+        await trx
+          .insertInto('operational_units')
+          .values({
+            tenant_id: tenantB,
+            id: generateUuidV7(),
+            legal_entity_id: entityA,
+            name: 'Cross-Tenant Branch',
+            unit_type: 'branch',
+            status: 'active',
+          })
+          .execute();
+      }),
+    ).rejects.toThrow(/foreign key constraint/i);
+
+    // business_runtime has no access to control-plane tables.
+    await expect(pool().query('SELECT id FROM tenants')).rejects.toThrow(/permission denied/i);
+  });
+
+  it('T-FND-002: pooled business_runtime connection reuse (A -> B -> missing context -> rollback) leaks zero rows', async () => {
+    // 1. Tenant A context on pooled connection
+    const rowsA = await withTenantTransaction(db(), tenantA, async (trx) =>
+      trx.selectFrom('legal_entities').select(['id', 'tenant_id']).execute(),
+    );
+    expect(rowsA).toEqual([{ id: entityA, tenant_id: tenantA }]);
+
+    // 2. Tenant B context on the same pooled connection
+    const rowsB = await withTenantTransaction(db(), tenantB, async (trx) =>
+      trx.selectFrom('legal_entities').select(['id', 'tenant_id']).execute(),
+    );
+    expect(rowsB).toEqual([{ id: entityB, tenant_id: tenantB }]);
+
+    // 3. Missing app.tenant_id context on the same pooled connection returns 0 rows and rejects writes
+    const rowsMissingContext = await db().selectFrom('legal_entities').selectAll().execute();
+    expect(rowsMissingContext).toEqual([]);
+
+    await expect(
+      db()
+        .insertInto('legal_entities')
+        .values({
+          tenant_id: tenantA,
+          id: generateUuidV7(),
+          name: 'Unscoped Write',
+          country_code: 'IN',
+          currency_code: 'INR',
+          tax_id: null,
+          status: 'active',
+        })
+        .execute(),
+    ).rejects.toThrow(/row-level security/i);
+
+    // 4. Rolled-back transaction on Tenant A leaks zero rows to subsequent queries
+    const rolledBackId = generateUuidV7();
+    await expect(
+      withTenantTransaction(db(), tenantA, async (trx) => {
+        await trx
+          .insertInto('legal_entities')
+          .values({
+            tenant_id: tenantA,
+            id: rolledBackId,
+            name: 'Rolled Back Entity',
+            country_code: 'IN',
+            currency_code: 'INR',
+            tax_id: null,
+            status: 'active',
+          })
+          .execute();
+        throw new Error('simulated_failure');
+      }),
+    ).rejects.toThrow('simulated_failure');
+
+    const rowsAAfterRollback = await withTenantTransaction(db(), tenantA, async (trx) =>
+      trx.selectFrom('legal_entities').select(['id']).execute(),
+    );
+    expect(rowsAAfterRollback.map((r) => r.id)).toEqual([entityA]);
+
+    const rowsBAfterRollback = await withTenantTransaction(db(), tenantB, async (trx) =>
+      trx.selectFrom('legal_entities').select(['id']).execute(),
+    );
+    expect(rowsBAfterRollback.map((r) => r.id)).toEqual([entityB]);
+
+    const missingAfterRollback = await db().selectFrom('legal_entities').selectAll().execute();
+    expect(missingAfterRollback).toEqual([]);
+  });
+});
