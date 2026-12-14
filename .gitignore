@@ -1,11 +1,12 @@
 .env
-.env.*
+.env*
 !.env.example
 *.pem
 *.key
 node_modules/
 dist/
 .next/
+.turbo/
 coverage/
 .jsmhq/*.tmp
 .jsmhq/plan.json
