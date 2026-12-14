@@ -1,0 +1,30 @@
+{
+  "name": "@bizzos/worker",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint .",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@bizzos/contracts": "workspace:*",
+    "@bizzos/database": "workspace:*",
+    "@bizzos/domain-kernel": "workspace:*",
+    "@bizzos/observability": "workspace:*",
+    "bullmq": "^5.49.0",
+    "ioredis": "^5.6.0"
+  },
+  "devDependencies": {
+    "@testcontainers/postgresql": "^10.22.0",
+    "testcontainers": "^10.22.0"
+  }
+}
