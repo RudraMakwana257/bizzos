@@ -197,7 +197,20 @@ importers:
         specifier: ^3.25.0
         version: 3.25.76
 
+  packages/contracts:
+    dependencies:
+      '@bizzos/domain-kernel':
+        specifier: workspace:*
+        version: link:../domain-kernel
+      zod:
+        specifier: ^3.25.0
+        version: 3.25.76
+
   packages/domain-kernel: {}
+
+  packages/observability: {}
+
+  packages/permissions: {}
 
 packages:
 
