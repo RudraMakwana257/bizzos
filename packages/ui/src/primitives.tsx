@@ -20,9 +20,9 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 }
 
 const BUTTON_VARIANT_CLASSES: Record<ButtonVariant, string> = {
-  primary: 'bg-blue-700 text-white hover:bg-blue-800 border border-transparent',
-  secondary: 'bg-white text-slate-900 border border-slate-400 hover:bg-slate-50',
-  ghost: 'bg-transparent text-slate-900 border border-transparent hover:bg-slate-100',
+  primary: 'bg-slate-900 text-white hover:bg-slate-800 border border-transparent',
+  secondary: 'bg-white text-slate-900 border border-slate-300 hover:border-slate-400 hover:bg-slate-50',
+  ghost: 'bg-transparent text-slate-700 border border-transparent hover:bg-slate-100 hover:text-slate-950',
   danger: 'bg-red-700 text-white hover:bg-red-800 border border-transparent',
 };
 
@@ -51,9 +51,9 @@ export function Button({
       disabled={isDisabled}
       aria-busy={loading || undefined}
       className={[
-        'inline-flex items-center justify-center gap-2 rounded-md font-medium',
+        'inline-flex items-center justify-center gap-2 rounded-md font-medium tracking-tight',
         'transition-colors motion-reduce:transition-none',
-        'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700',
+        'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900',
         'disabled:cursor-not-allowed disabled:opacity-60',
         BUTTON_VARIANT_CLASSES[variant],
         BUTTON_SIZE_CLASSES[size],
@@ -109,8 +109,8 @@ export function Input({
         aria-describedby={describedBy || undefined}
         className={[
           'min-h-[44px] rounded-md border bg-white px-3 py-2 text-sm text-slate-900',
-          'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700',
-          error ? 'border-red-700' : 'border-slate-400',
+          'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900',
+          error ? 'border-red-700' : 'border-slate-300',
           className,
         ]
           .filter(Boolean)
@@ -182,8 +182,8 @@ export function Select({
         aria-describedby={describedBy || undefined}
         className={[
           'min-h-[44px] rounded-md border bg-white px-3 py-2 text-sm text-slate-900',
-          'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700',
-          error ? 'border-red-700' : 'border-slate-400',
+          'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900',
+          error ? 'border-red-700' : 'border-slate-300',
           className,
         ]
           .filter(Boolean)
@@ -298,17 +298,17 @@ export function Table<T>({
   emptyMessage = 'No rows available.',
 }: TableProps<T>) {
   return (
-    <div className="overflow-x-auto rounded-lg border border-slate-300 bg-white">
+    <div className="overflow-x-auto rounded-md border border-slate-200 bg-white">
       <table className="min-w-full border-collapse text-left text-sm text-slate-900">
         <caption className="sr-only">{caption}</caption>
-        <thead className="bg-slate-100 text-xs font-semibold uppercase tracking-wide text-slate-700">
+        <thead className="bg-slate-50 text-xs font-semibold uppercase tracking-wider text-slate-600">
           <tr>
             {columns.map((col) => (
               <th
                 key={col.key}
                 scope="col"
                 className={[
-                  'border-b border-slate-300 px-4 py-3',
+                  'border-b border-slate-200 px-4 py-3',
                   col.align === 'right' ? 'text-right' : 'text-left',
                 ].join(' ')}
               >
@@ -332,7 +332,7 @@ export function Table<T>({
                     key={col.key}
                     className={[
                       'px-4 py-3',
-                      col.align === 'right' ? 'text-right' : 'text-left',
+                      col.align === 'right' ? 'text-right tabular-nums' : 'text-left',
                     ].join(' ')}
                   >
                     {col.renderCell(row)}
@@ -358,10 +358,10 @@ export interface BannerProps {
 }
 
 const BANNER_CLASSES: Record<BannerVariant, string> = {
-  info: 'border-blue-600 bg-blue-50 text-blue-900',
-  success: 'border-emerald-600 bg-emerald-50 text-emerald-900',
-  warning: 'border-amber-700 bg-amber-50 text-amber-900',
-  error: 'border-red-600 bg-red-50 text-red-900',
+  info: 'border-slate-300 border-l-4 border-l-slate-700 bg-white text-slate-900',
+  success: 'border-slate-200 border-l-4 border-l-emerald-700 bg-emerald-50/70 text-emerald-950',
+  warning: 'border-slate-200 border-l-4 border-l-amber-700 bg-amber-50/70 text-amber-950',
+  error: 'border-slate-200 border-l-4 border-l-red-700 bg-red-50/70 text-red-950',
 };
 
 /** Status/alert banner with semantic ARIA live-region roles. */

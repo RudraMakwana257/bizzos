@@ -46,7 +46,7 @@ export function NavShell({
         {messages.shell.skipToContent}
       </a>
 
-      <header className="border-b border-slate-300 bg-white">
+      <header className="border-b border-slate-200 bg-white">
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-3 sm:px-6">
           <div className="flex items-center gap-3">
             <Button
@@ -62,9 +62,8 @@ export function NavShell({
             >
               ☰
             </Button>
-            <span className="text-base font-semibold text-slate-900">{appName}</span>
-            <span className="rounded bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-700">
-              {messages.modes[mode]}
+            <span className="text-base font-semibold tracking-tight text-slate-950">
+              {appName}
             </span>
           </div>
           {headerActions ? <div className="flex items-center gap-2">{headerActions}</div> : null}
@@ -76,7 +75,7 @@ export function NavShell({
           id={navId}
           aria-label={messages.shell.primaryNavigation}
           className={[
-            'w-full shrink-0 md:block md:w-60',
+            'w-full shrink-0 md:block md:w-56',
             menuOpen ? 'block' : 'hidden',
           ].join(' ')}
         >
@@ -90,10 +89,10 @@ export function NavShell({
                     aria-current={isActive ? 'page' : undefined}
                     className={[
                       'flex min-h-[44px] items-center rounded-md px-3 py-2 text-sm font-medium',
-                      'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700',
+                      'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900',
                       isActive
-                        ? 'bg-blue-700 text-white'
-                        : 'text-slate-700 hover:bg-slate-200/70 hover:text-slate-900',
+                        ? 'bg-slate-900 text-white'
+                        : 'text-slate-700 hover:bg-slate-100 hover:text-slate-950',
                     ].join(' ')}
                   >
                     {item.label}

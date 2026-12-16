@@ -22,12 +22,12 @@ export interface StateViewProps {
 }
 
 const STATE_ACCENT: Record<StandardViewState, string> = {
-  loading: 'border-slate-300 bg-white text-slate-900',
-  empty: 'border-slate-300 bg-white text-slate-900',
-  error: 'border-red-600 bg-red-50 text-red-900',
-  success: 'border-emerald-600 bg-emerald-50 text-emerald-900',
-  'permission-denied': 'border-amber-700 bg-amber-50 text-amber-900',
-  offline: 'border-slate-400 bg-slate-100 text-slate-900',
+  loading: 'border-slate-200 bg-white text-slate-900',
+  empty: 'border-slate-200 bg-white text-slate-900',
+  error: 'border-slate-200 border-l-4 border-l-red-700 bg-white text-slate-900',
+  success: 'border-slate-200 border-l-4 border-l-emerald-700 bg-white text-slate-900',
+  'permission-denied': 'border-slate-200 border-l-4 border-l-amber-700 bg-white text-slate-900',
+  offline: 'border-slate-300 border-l-4 border-l-slate-600 bg-slate-50 text-slate-900',
 };
 
 /** Standardized accessible view for loading, empty, error, success, denied, and offline states. */
