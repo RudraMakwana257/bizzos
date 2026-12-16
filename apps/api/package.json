@@ -15,6 +15,7 @@
     "@bizzos/contracts": "workspace:*",
     "@bizzos/domain-kernel": "workspace:*",
     "@bizzos/observability": "workspace:*",
+    "@bizzos/permissions": "workspace:*",
     "@nestjs/common": "^11.1.12",
     "@nestjs/core": "^11.1.12",
     "@nestjs/platform-fastify": "^11.1.12",
