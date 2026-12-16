@@ -67,6 +67,19 @@ function extractHttpErrorDetail(exception: HttpException, status: number): strin
   return exception.message || STATUS_TITLES[status] || 'Request failed';
 }
 
+function extractHttpErrorCode(exception: HttpException, status: number): string {
+  if (status < 500) {
+    const response = exception.getResponse();
+    if (typeof response === 'object' && 'code' in response) {
+      const code = (response as { code?: unknown }).code;
+      if (typeof code === 'string' && code.trim().length > 0) {
+        return code;
+      }
+    }
+  }
+  return STATUS_CODES[status] ?? 'INTERNAL_SERVER_ERROR';
+}
+
 @Catch()
 export class ProblemDetailsFilter implements ExceptionFilter {
   catch(exception: unknown, host: ArgumentsHost): void {
@@ -82,13 +95,18 @@ export class ProblemDetailsFilter implements ExceptionFilter {
         ? extractHttpErrorDetail(exception, status)
         : 'An unexpected internal error occurred';
 
+    const code =
+      exception instanceof HttpException
+        ? extractHttpErrorCode(exception, status)
+        : 'INTERNAL_SERVER_ERROR';
+
     const payload: ProblemDetails = {
       type: 'about:blank',
       title: STATUS_TITLES[status] ?? 'Request Error',
       status,
       detail,
       instance: request.url,
-      code: STATUS_CODES[status] ?? 'INTERNAL_SERVER_ERROR',
+      code,
       correlationId,
     };
 

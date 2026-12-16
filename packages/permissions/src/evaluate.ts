@@ -7,7 +7,8 @@ export type PolicyEvaluationStep =
   | 'scope'
   | 'contextual_constraints'
   | 'entitlement'
-  | 'approval';
+  | 'approval'
+  | 'step_up';
 
 export type PolicyDenyReason =
   | 'UNAUTHENTICATED'
@@ -21,7 +22,8 @@ export type PolicyDenyReason =
   | 'CONTEXT_CONSTRAINT_FAILED'
   | 'ENTITLEMENT_INACTIVE_OR_MISSING'
   | 'APPROVAL_REQUIRED'
-  | 'SOD_SELF_APPROVAL_FORBIDDEN';
+  | 'SOD_SELF_APPROVAL_FORBIDDEN'
+  | 'STEP_UP_REQUIRED';
 
 export interface PolicyTuple {
   principal: {
@@ -73,6 +75,11 @@ export interface PolicyTuple {
     status?: 'pending' | 'approved' | 'rejected';
     requestedByPrincipalId?: string;
     approvedByPrincipalId?: string;
+  };
+  stepUp?: {
+    required: boolean;
+    verifiedUntil: Date | null;
+    now?: Date;
   };
 }
 
@@ -221,8 +228,62 @@ export function evaluatePolicy(tuple: Partial<PolicyTuple>): PolicyDecision {
     }
   }
 
+  // 10. Optional step-up authentication check for sensitive operations
+  const stepUp = tuple.stepUp;
+  if (stepUp?.required) {
+    const now = stepUp.now ?? new Date();
+    if (!stepUp.verifiedUntil || stepUp.verifiedUntil.getTime() <= now.getTime()) {
+      return deny('step_up', 'STEP_UP_REQUIRED', 'Fresh step-up authentication is required');
+    }
+  }
+
   return {
     allowed: true,
     policyVersion: policyVersion.actual,
+  };
+}
+
+export interface ExecutionRecheckInput {
+  sessionActive: boolean;
+  membershipStatus: 'active' | 'invited' | 'suspended' | 'revoked';
+  expectedPolicyVersion: number;
+  actualPolicyVersion: number;
+  requiredPermission?: string;
+  grantedPermissions?: readonly string[];
+  stepUpRequired?: boolean;
+  stepUpUntil?: Date | null;
+  now?: Date;
+}
+
+/**
+ * Re-evaluates authority at execution time for queued jobs, exports, and sensitive APIs
+ * (T-FND-008, T-FND-012) so revoked memberships or stale policy versions fail closed.
+ */
+export function recheckExecutionAuthority(input: ExecutionRecheckInput): PolicyDecision {
+  if (!input.sessionActive) {
+    return deny('identity', 'UNAUTHENTICATED', 'Session is missing, expired, or revoked');
+  }
+  if (input.membershipStatus !== 'active') {
+    return deny('tenant_membership', 'MEMBERSHIP_INACTIVE', 'Membership is no longer active');
+  }
+  if (input.actualPolicyVersion !== input.expectedPolicyVersion) {
+    return deny('permission', 'STALE_POLICY_VERSION', 'Authority policy version is stale');
+  }
+  if (
+    input.requiredPermission !== undefined &&
+    (!input.grantedPermissions || !input.grantedPermissions.includes(input.requiredPermission))
+  ) {
+    return deny('permission', 'PERMISSION_DENIED', 'Required permission was revoked');
+  }
+  if (input.stepUpRequired) {
+    const now = input.now ?? new Date();
+    if (!input.stepUpUntil || input.stepUpUntil.getTime() <= now.getTime()) {
+      return deny('step_up', 'STEP_UP_REQUIRED', 'Fresh step-up authentication is required');
+    }
+  }
+
+  return {
+    allowed: true,
+    policyVersion: input.actualPolicyVersion,
   };
 }

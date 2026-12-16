@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { type PolicyTuple, evaluatePolicy } from '../src/index.js';
+import { type PolicyTuple, evaluatePolicy, recheckExecutionAuthority } from '../src/index.js';
 
 function createValidTuple(): PolicyTuple {
   return {
@@ -100,5 +100,67 @@ describe('@bizzos/permissions', () => {
       step: 'approval',
       reasonCode: 'APPROVAL_REQUIRED',
     });
+  });
+
+  it('enforces step-up authentication and execution-time revocation (T-FND-008, T-FND-012)', () => {
+    const now = new Date('2026-12-16T12:00:00.000Z');
+    const expiredStepUp = createValidTuple();
+    expiredStepUp.stepUp = {
+      required: true,
+      verifiedUntil: new Date('2026-12-16T11:59:59.000Z'),
+      now,
+    };
+    expect(evaluatePolicy(expiredStepUp)).toMatchObject({
+      allowed: false,
+      step: 'step_up',
+      reasonCode: 'STEP_UP_REQUIRED',
+    });
+
+    const validStepUp = createValidTuple();
+    validStepUp.stepUp = {
+      required: true,
+      verifiedUntil: new Date('2026-12-16T12:05:00.000Z'),
+      now,
+    };
+    expect(evaluatePolicy(validStepUp)).toEqual({ allowed: true, policyVersion: 3 });
+
+    // T-FND-008: queued job fails execution recheck when policyVersion bumps
+    expect(
+      recheckExecutionAuthority({
+        sessionActive: true,
+        membershipStatus: 'active',
+        expectedPolicyVersion: 3,
+        actualPolicyVersion: 4,
+        requiredPermission: 'payroll:approve',
+        grantedPermissions: ['payroll:approve'],
+      }),
+    ).toMatchObject({ allowed: false, reasonCode: 'STALE_POLICY_VERSION' });
+
+    // T-FND-012: export download fails execution recheck when membership is revoked
+    expect(
+      recheckExecutionAuthority({
+        sessionActive: true,
+        membershipStatus: 'revoked',
+        expectedPolicyVersion: 3,
+        actualPolicyVersion: 3,
+        requiredPermission: 'exports:download',
+        grantedPermissions: ['exports:download'],
+      }),
+    ).toMatchObject({ allowed: false, reasonCode: 'MEMBERSHIP_INACTIVE' });
+
+    // Valid active authority passes
+    expect(
+      recheckExecutionAuthority({
+        sessionActive: true,
+        membershipStatus: 'active',
+        expectedPolicyVersion: 3,
+        actualPolicyVersion: 3,
+        requiredPermission: 'exports:download',
+        grantedPermissions: ['exports:download'],
+        stepUpRequired: true,
+        stepUpUntil: new Date('2026-12-16T12:05:00.000Z'),
+        now,
+      }),
+    ).toEqual({ allowed: true, policyVersion: 3 });
   });
 });
