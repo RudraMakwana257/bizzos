@@ -1,4 +1,9 @@
 export {
+  BillingReconciliationWorker,
+  type BillingReconciliationSummary,
+  type BillingReconciliationTarget,
+} from './billing-reconciliation.js';
+export {
   InboxConsumerWorker,
   type ConsumeResult,
   type DeadLetterRecord,
