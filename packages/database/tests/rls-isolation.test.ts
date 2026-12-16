@@ -79,6 +79,8 @@ describe('PostgreSQL 17 RLS isolation & pooled connection safety', () => {
     expect(firstRun.applied).toEqual([
       '20261214000100_control_plane_core.sql',
       '20261214000200_tenant_plane_core.sql',
+      '20261216000100_control_plane_identity_billing.sql',
+      '20261216000200_tenant_plane_rbac_org_modules.sql',
     ]);
 
     const secondRun = await runMigrations(migrationPool);
@@ -246,5 +248,190 @@ describe('PostgreSQL 17 RLS isolation & pooled connection safety', () => {
 
     const missingAfterRollback = await db().selectFrom('legal_entities').selectAll().execute();
     expect(missingAfterRollback).toEqual([]);
+  });
+
+  it('enforces FORCE RLS isolation and composite FKs on all Phase 2 tenant tables and denies control-plane access', async () => {
+    const roleA = generateUuidV7();
+    const permA = generateUuidV7();
+    const roleB = generateUuidV7();
+    const permB = generateUuidV7();
+    const unitA1 = generateUuidV7();
+    const unitA2 = generateUuidV7();
+    const unitB1 = generateUuidV7();
+
+    await withTenantTransaction(db(), tenantA, async (trx) => {
+      await trx
+        .insertInto('roles')
+        .values({ tenant_id: tenantA, id: roleA, role_key: 'owner', name: 'Owner' })
+        .execute();
+      await trx
+        .insertInto('permissions')
+        .values({
+          tenant_id: tenantA,
+          id: permA,
+          permission_key: 'billing:manage',
+          module_id: 'MOD-004',
+        })
+        .execute();
+      await trx
+        .insertInto('role_permissions')
+        .values({ tenant_id: tenantA, role_id: roleA, permission_id: permA })
+        .execute();
+      await trx
+        .insertInto('operational_units')
+        .values([
+          {
+            tenant_id: tenantA,
+            id: unitA1,
+            legal_entity_id: entityA,
+            name: 'HQ A',
+            unit_type: 'branch',
+            status: 'active',
+          },
+          {
+            tenant_id: tenantA,
+            id: unitA2,
+            legal_entity_id: entityA,
+            name: 'Warehouse A',
+            unit_type: 'warehouse',
+            status: 'active',
+          },
+        ])
+        .execute();
+      await trx
+        .insertInto('org_edges')
+        .values({
+          tenant_id: tenantA,
+          parent_unit_id: unitA1,
+          child_unit_id: unitA2,
+          relationship_type: 'operational',
+        })
+        .execute();
+      await trx
+        .insertInto('org_closure')
+        .values({
+          tenant_id: tenantA,
+          ancestor_unit_id: unitA1,
+          descendant_unit_id: unitA2,
+          depth: 1,
+          relationship_type: 'operational',
+        })
+        .execute();
+      await trx
+        .insertInto('delegations')
+        .values({
+          tenant_id: tenantA,
+          id: generateUuidV7(),
+          delegator_membership_id: generateUuidV7(),
+          delegate_membership_id: generateUuidV7(),
+          org_unit_id: unitA1,
+          permissions: JSON.stringify(['billing:manage']),
+          reason: 'Holiday coverage',
+          status: 'active',
+          valid_from: new Date(),
+          valid_to: new Date(Date.now() + 3_600_000),
+          revoked_at: null,
+        })
+        .execute();
+      await trx
+        .insertInto('module_activations')
+        .values({
+          tenant_id: tenantA,
+          id: generateUuidV7(),
+          module_id: 'MOD-001',
+          status: 'active',
+          ui_mode: 'essential',
+          activated_by_actor_id: null,
+          activated_at: new Date(),
+          disabled_at: null,
+        })
+        .execute();
+    });
+
+    await withTenantTransaction(db(), tenantB, async (trx) => {
+      await trx
+        .insertInto('roles')
+        .values({ tenant_id: tenantB, id: roleB, role_key: 'owner', name: 'Owner B' })
+        .execute();
+      await trx
+        .insertInto('permissions')
+        .values({
+          tenant_id: tenantB,
+          id: permB,
+          permission_key: 'billing:manage',
+          module_id: 'MOD-004',
+        })
+        .execute();
+      await trx
+        .insertInto('operational_units')
+        .values({
+          tenant_id: tenantB,
+          id: unitB1,
+          legal_entity_id: entityB,
+          name: 'HQ B',
+          unit_type: 'branch',
+          status: 'active',
+        })
+        .execute();
+    });
+
+    // Tenant B sees zero rows from Tenant A across all Phase 2 tables.
+    await withTenantTransaction(db(), tenantB, async (trx) => {
+      expect((await trx.selectFrom('roles').select('id').execute()).map((r) => r.id)).toEqual([
+        roleB,
+      ]);
+      expect((await trx.selectFrom('permissions').select('id').execute()).map((p) => p.id)).toEqual([
+        permB,
+      ]);
+      expect(await trx.selectFrom('role_permissions').selectAll().execute()).toEqual([]);
+      expect(await trx.selectFrom('delegations').selectAll().execute()).toEqual([]);
+      expect(await trx.selectFrom('org_edges').selectAll().execute()).toEqual([]);
+      expect(await trx.selectFrom('org_closure').selectAll().execute()).toEqual([]);
+      expect(await trx.selectFrom('module_activations').selectAll().execute()).toEqual([]);
+    });
+
+    // Cross-tenant composite FKs fail closed.
+    await expect(
+      withTenantTransaction(db(), tenantB, async (trx) => {
+        await trx
+          .insertInto('role_permissions')
+          .values({ tenant_id: tenantB, role_id: roleB, permission_id: permA })
+          .execute();
+      }),
+    ).rejects.toThrow(/foreign key constraint/i);
+
+    await expect(
+      withTenantTransaction(db(), tenantB, async (trx) => {
+        await trx
+          .insertInto('org_closure')
+          .values({
+            tenant_id: tenantB,
+            ancestor_unit_id: unitB1,
+            descendant_unit_id: unitA2,
+            depth: 1,
+            relationship_type: 'operational',
+          })
+          .execute();
+      }),
+    ).rejects.toThrow(/foreign key constraint/i);
+
+    // Unscoped connection without app.tenant_id sees 0 rows on Phase 2 tenant tables.
+    expect(await db().selectFrom('roles').selectAll().execute()).toEqual([]);
+    expect(await db().selectFrom('module_activations').selectAll().execute()).toEqual([]);
+
+    // business_runtime is denied access to all new control-plane tables.
+    for (const table of [
+      'oidc_auth_states',
+      'sessions',
+      'mfa_enrollments',
+      'step_up_challenges',
+      'trials',
+      'subscriptions',
+      'entitlements',
+      'usage_records',
+      'billing_events',
+    ]) {
+      await expect(pool().query(`SELECT id FROM ${table}`)).rejects.toThrow(/permission denied/i);
+    }
   });
 });
