@@ -9,7 +9,7 @@ const workspaceHeaders = [
 ];
 
 const nextConfig: NextConfig = {
-  transpilePackages: ['@bizzos/config', '@bizzos/contracts'],
+  transpilePackages: ['@bizzos/config', '@bizzos/contracts', '@bizzos/ui'],
   headers() {
     return Promise.resolve([
       {
