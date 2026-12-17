@@ -17,6 +17,7 @@
   },
   "dependencies": {
     "@bizzos/config": "workspace:*",
+    "@bizzos/domain-kernel": "workspace:*",
     "react": "^19.0.0"
   },
   "devDependencies": {
