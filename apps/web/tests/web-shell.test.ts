@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -14,12 +14,9 @@ import {
   resolveCacheControlHeader,
 } from '../src/lib/cache-headers';
 
-const require = createRequire(import.meta.url);
 const testDir = dirname(fileURLToPath(import.meta.url));
 
-/** Load a Next.js TSX page module regardless of tsconfig jsx:preserve. */
-function loadTsxPage(relativePath: string): () => ReactElement {
-  const fullPath = resolve(testDir, relativePath);
+function loadTsxModule(fullPath: string): Record<string, unknown> {
   const source = readFileSync(fullPath, 'utf8');
   const { outputText } = ts.transpileModule(source, {
     fileName: fullPath,
@@ -30,14 +27,32 @@ function loadTsxPage(relativePath: string): () => ReactElement {
       esModuleInterop: true,
     },
   });
-  const mod = { exports: {} as { default: () => ReactElement } };
+  const baseRequire = createRequire(fullPath);
+  const localRequire = (specifier: string): unknown => {
+    if (specifier.startsWith('.')) {
+      for (const ext of ['.tsx', '.ts']) {
+        const candidate = resolve(dirname(fullPath), `${specifier}${ext}`);
+        if (existsSync(candidate)) {
+          return loadTsxModule(candidate);
+        }
+      }
+    }
+    return baseRequire(specifier);
+  };
+  const mod = { exports: {} as Record<string, unknown> };
   const wrapper = runInThisContext(`(function(require, module, exports) {\n${outputText}\n})`) as (
-    req: typeof require,
+    req: (specifier: string) => unknown,
     moduleObj: typeof mod,
     exportsObj: typeof mod.exports,
   ) => void;
-  wrapper(require, mod, mod.exports);
-  return mod.exports.default;
+  wrapper(localRequire, mod, mod.exports);
+  return mod.exports;
+}
+
+/** Load a Next.js TSX page module regardless of tsconfig jsx:preserve. */
+function loadTsxPage(relativePath: string): () => ReactElement {
+  const exportsObj = loadTsxModule(resolve(testDir, relativePath));
+  return exportsObj['default'] as () => ReactElement;
 }
 
 describe('@bizzos/web shell and cache isolation', () => {

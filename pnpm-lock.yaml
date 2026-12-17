@@ -235,6 +235,9 @@ importers:
       '@bizzos/contracts':
         specifier: workspace:*
         version: link:../../packages/contracts
+      '@bizzos/ui':
+        specifier: workspace:*
+        version: link:../../packages/ui
       next:
         specifier: ^15.3.0
         version: 15.5.29(@types/node@22.20.8)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
