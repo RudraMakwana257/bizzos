@@ -1,3 +1,9 @@
 packages:
   - "apps/*"
   - "packages/*"
+
+allowBuilds:
+  cpu-features: false
+  msgpackr-extract: false
+  protobufjs: false
+  ssh2: false

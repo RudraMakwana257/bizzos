@@ -1,0 +1,30 @@
+# yaml-language-server: $schema=https://coderabbit.ai/integrations/schema.v2.json
+language: "en-US"
+
+reviews:
+  profile: "assertive"
+  request_changes_workflow: true
+  high_level_summary: true
+  auto_review:
+    enabled: true
+    drafts: false
+    base_branches:
+      - "bootstrap"
+      - "main"
+  path_instructions:
+    - path: "packages/database/migrations/**"
+      instructions: |
+        Verify additive SQL migrations only (never edit merged migrations).
+        Every tenant-plane table must include `tenant_id uuid NOT NULL`, composite `(tenant_id, id)` or tenant-scoped primary/unique keys, composite FKs including `tenant_id`, `ENABLE ROW LEVEL SECURITY`, `FORCE ROW LEVEL SECURITY`, and explicit `REVOKE ALL ... FROM PUBLIC` + `GRANT` to `business_runtime` (or `control_runtime` for control-plane tables).
+    - path: "apps/api/**"
+      instructions: |
+        Enforce server-side authentication, deny-by-default authorization (`@bizzos/permissions`), CSRF protection on state-changing routes, step-up authentication for sensitive operations, strict contract validation (RFC 9457 `ProblemDetails`), and zero tenant RLS bypass in request paths.
+    - path: "apps/web/**"
+      instructions: |
+        Verify WCAG 2.2 AA accessibility, responsive web-only layout, `APP_NAME` from `@bizzos/config`, no client-side authorization truth, no raw untrusted HTML rendering, and no generic unmodified AI-slop UI.
+    - path: "packages/ui/**"
+      instructions: |
+        Verify WCAG 2.2 AA accessibility, semantic HTML, keyboard/focus handling, design token usage, and no generic unmodified AI-slop UI.
+    - path: "packages/contracts/**"
+      instructions: |
+        Enforce `z.strictObject` to reject unknown fields, exact decimal strings for monetary/quantity values, RFC 9457 `ProblemDetails` compatibility, and backward-compatible additive contract evolution.
