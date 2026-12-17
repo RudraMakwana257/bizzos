@@ -1,4 +1,6 @@
 import { Module } from '@nestjs/common';
+import { AdminController } from './admin/admin.controller.js';
+import { AdminService } from './admin/admin.service.js';
 import { AuthController } from './auth/auth.controller.js';
 import {
   AuthService,
@@ -31,12 +33,14 @@ import { TenantsController } from './tenants/tenants.controller.js';
     OrgController,
     OnboardingController,
     BillingController,
+    AdminController,
   ],
   providers: [
     AuthService,
     OrgService,
     OnboardingService,
     BillingService,
+    AdminService,
     {
       provide: TENANT_REPOSITORY,
       useClass: InMemoryTenantRepository,
