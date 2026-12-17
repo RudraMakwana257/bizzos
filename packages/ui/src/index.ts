@@ -4,3 +4,4 @@ export * from './presentation-mode.js';
 export * from './primitives.js';
 export * from './nav-shell.js';
 export * from './state-views.js';
+export * from './commerce.js';
