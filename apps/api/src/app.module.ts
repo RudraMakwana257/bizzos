@@ -37,6 +37,8 @@ import { TaxController } from './tax/tax.controller.js';
 import { TaxService } from './tax/tax.service.js';
 import { InMemoryTenantRepository, TENANT_REPOSITORY } from './tenants/tenant.repository.js';
 import { TenantsController } from './tenants/tenants.controller.js';
+import { WebsiteController } from './website/website.controller.js';
+import { WebsiteService } from './website/website.service.js';
 
 @Module({
   controllers: [
@@ -55,6 +57,7 @@ import { TenantsController } from './tenants/tenants.controller.js';
     SalesController,
     ProcurementController,
     CrmController,
+    WebsiteController,
   ],
   providers: [
     AuthService,
@@ -69,6 +72,7 @@ import { TenantsController } from './tenants/tenants.controller.js';
     SalesService,
     ProcurementService,
     CrmService,
+    WebsiteService,
     {
       provide: TENANT_REPOSITORY,
       useClass: InMemoryTenantRepository,
