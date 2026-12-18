@@ -7,6 +7,9 @@ import { WorkspaceSwitcher } from './workspace-switcher';
 
 const WORKSPACE_NAV_ITEMS: readonly NavItem[] = [
   { id: 'overview', label: 'Overview', href: '/workspace' },
+  { id: 'catalog', label: 'Catalog', href: '/workspace/catalog' },
+  { id: 'pos', label: 'POS Register', href: '/workspace/pos' },
+  { id: 'crm', label: 'CRM', href: '/workspace/crm' },
   { id: 'onboarding', label: 'Setup & Modules', href: '/workspace/onboarding' },
   { id: 'org', label: 'Organization & Roles', href: '/workspace/org' },
   { id: 'public', label: 'Public Home', href: '/' },
