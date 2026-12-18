@@ -502,6 +502,141 @@ export interface SupplierBillsTable {
   created_at: Generated<Date>;
 }
 
+export interface WebsitesTable {
+  tenant_id: string;
+  id: string;
+  name: string;
+  slug: string;
+  theme_config: Generated<Record<string, unknown>>;
+  status: Generated<'draft' | 'published' | 'unpublished'>;
+  active_publication_id: string | null;
+  created_at: Generated<Date>;
+  updated_at: Generated<Date>;
+}
+
+export interface WebsiteDomainsTable {
+  tenant_id: string;
+  id: string;
+  website_id: string;
+  hostname: string;
+  verification_token: string;
+  status: Generated<'pending_dns' | 'verified' | 'released'>;
+  verified_at: Date | null;
+  created_at: Generated<Date>;
+}
+
+export interface WebsitePagesTable {
+  tenant_id: string;
+  id: string;
+  website_id: string;
+  slug: string;
+  title: string;
+  locale: Generated<string>;
+  version: Generated<number>;
+  created_at: Generated<Date>;
+  updated_at: Generated<Date>;
+}
+
+export interface WebsitePageRevisionsTable {
+  tenant_id: string;
+  id: string;
+  page_id: string;
+  revision_no: number;
+  component_tree: string;
+  seo_metadata: Generated<Record<string, unknown>>;
+  is_draft: Generated<boolean>;
+  created_at: Generated<Date>;
+}
+
+export interface WebsitePublicationsTable {
+  tenant_id: string;
+  id: string;
+  website_id: string;
+  manifest: Record<string, unknown>;
+  version: number;
+  published_at: Generated<Date>;
+}
+
+export interface EcommerceCartsTable {
+  tenant_id: string;
+  id: string;
+  website_id: string;
+  customer_session_id: string;
+  currency_code: string;
+  items: Generated<string>;
+  status: Generated<'active' | 'checked_out' | 'abandoned'>;
+  created_at: Generated<Date>;
+  updated_at: Generated<Date>;
+}
+
+export interface EcommerceOrdersTable {
+  tenant_id: string;
+  id: string;
+  website_id: string;
+  cart_id: string | null;
+  legal_entity_id: string;
+  order_number: string;
+  customer_email: string;
+  shipping_address: Record<string, unknown>;
+  currency_code: string;
+  subtotal_amount: string;
+  tax_amount: Generated<string>;
+  total_amount: string;
+  status: Generated<'pending_payment' | 'paid' | 'fulfilling' | 'fulfilled' | 'canceled' | 'refunded'>;
+  idempotency_key: string;
+  created_at: Generated<Date>;
+}
+
+export interface PaymentIntentsTable {
+  tenant_id: string;
+  id: string;
+  ecommerce_order_id: string;
+  provider: 'stripe' | 'razorpay' | 'mock_gateway';
+  external_intent_id: string;
+  amount: string;
+  currency_code: string;
+  status: Generated<'created' | 'authorized' | 'captured' | 'failed' | 'refunded'>;
+  idempotency_key: string;
+  created_at: Generated<Date>;
+  updated_at: Generated<Date>;
+}
+
+export interface PaymentWebhooksTable {
+  tenant_id: string;
+  id: string;
+  provider: 'stripe' | 'razorpay' | 'mock_gateway';
+  external_event_id: string;
+  event_type: string;
+  signature_verified: boolean;
+  processing_status: 'received' | 'processed' | 'ignored' | 'failed';
+  payload: Record<string, unknown>;
+  received_at: Generated<Date>;
+}
+
+export interface FulfillmentsTable {
+  tenant_id: string;
+  id: string;
+  ecommerce_order_id: string;
+  warehouse_unit_id: string;
+  carrier: string;
+  tracking_number: string | null;
+  status: Generated<'pending' | 'packed' | 'shipped' | 'in_transit' | 'delivered' | 'exception'>;
+  items: string;
+  created_at: Generated<Date>;
+  updated_at: Generated<Date>;
+}
+
+export interface CustomerPortalSessionsTable {
+  tenant_id: string;
+  id: string;
+  website_id: string;
+  customer_party_id: string;
+  token_hash: string;
+  expires_at: Date;
+  revoked_at: Date | null;
+  created_at: Generated<Date>;
+}
+
 export interface TenantDatabase {
   tenant_placement_fence: TenantPlacementFenceTable;
   legal_entities: LegalEntitiesTable;
@@ -543,4 +678,15 @@ export interface TenantDatabase {
   purchase_order_items: PurchaseOrderItemsTable;
   goods_receipts: GoodsReceiptsTable;
   supplier_bills: SupplierBillsTable;
+  websites: WebsitesTable;
+  website_domains: WebsiteDomainsTable;
+  website_pages: WebsitePagesTable;
+  website_page_revisions: WebsitePageRevisionsTable;
+  website_publications: WebsitePublicationsTable;
+  ecommerce_carts: EcommerceCartsTable;
+  ecommerce_orders: EcommerceOrdersTable;
+  payment_intents: PaymentIntentsTable;
+  payment_webhooks: PaymentWebhooksTable;
+  fulfillments: FulfillmentsTable;
+  customer_portal_sessions: CustomerPortalSessionsTable;
 }

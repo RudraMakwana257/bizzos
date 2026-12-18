@@ -82,6 +82,7 @@ describe('PostgreSQL 17 RLS isolation & pooled connection safety', () => {
       '20261216000100_control_plane_identity_billing.sql',
       '20261216000200_tenant_plane_rbac_org_modules.sql',
       '20261218000100_tenant_plane_commerce_ledger_stock.sql',
+      '20261218000200_tenant_plane_website_checkout.sql',
     ]);
 
     const secondRun = await runMigrations(migrationPool);
@@ -686,6 +687,106 @@ describe('PostgreSQL 17 RLS isolation & pooled connection safety', () => {
             default_price: '50.000000',
             currency_code: 'USD',
             tax_category_code: null,
+          })
+          .execute();
+      }),
+    ).rejects.toThrow(/foreign key constraint/i);
+  });
+
+  it('enforces FORCE RLS and composite FKs across all Phase 4 website/checkout/fulfillment tables', async () => {
+    const phase4Tables = [
+      'websites',
+      'website_domains',
+      'website_pages',
+      'website_page_revisions',
+      'website_publications',
+      'ecommerce_carts',
+      'ecommerce_orders',
+      'payment_intents',
+      'payment_webhooks',
+      'fulfillments',
+      'customer_portal_sessions',
+    ];
+
+    if (!adminPool) {
+      throw new Error('adminPool not initialized');
+    }
+    const rlsRes = await adminPool.query<{
+      relname: string;
+      relrowsecurity: boolean;
+      relforcerowsecurity: boolean;
+    }>(
+      `SELECT relname, relrowsecurity, relforcerowsecurity FROM pg_class WHERE relname = ANY($1::text[])`,
+      [phase4Tables],
+    );
+    expect(rlsRes.rows).toHaveLength(phase4Tables.length);
+    for (const row of rlsRes.rows) {
+      expect(row.relrowsecurity).toBe(true);
+      expect(row.relforcerowsecurity).toBe(true);
+    }
+
+    const siteA = generateUuidV7();
+    const orderA = generateUuidV7();
+    await withTenantTransaction(db(), tenantA, async (trx) => {
+      await trx
+        .insertInto('websites')
+        .values({
+          tenant_id: tenantA,
+          id: siteA,
+          name: 'Store A',
+          slug: 'store-a',
+          active_publication_id: null,
+        })
+        .execute();
+      await trx
+        .insertInto('website_domains')
+        .values({
+          tenant_id: tenantA,
+          id: generateUuidV7(),
+          website_id: siteA,
+          hostname: 'store-a.example.com',
+          verification_token: 'tok-a',
+          verified_at: null,
+        })
+        .execute();
+      await trx
+        .insertInto('ecommerce_orders')
+        .values({
+          tenant_id: tenantA,
+          id: orderA,
+          website_id: siteA,
+          cart_id: null,
+          legal_entity_id: entityA,
+          order_number: 'WEB-001',
+          customer_email: 'buyer@example.com',
+          shipping_address: { city: 'Mumbai' },
+          currency_code: 'INR',
+          subtotal_amount: '100.000000',
+          total_amount: '100.000000',
+          idempotency_key: 'web-ord-a-1',
+        })
+        .execute();
+    });
+
+    // Tenant B sees zero rows from Tenant A and cannot link a payment_intent to Tenant A's order.
+    await withTenantTransaction(db(), tenantB, async (trx) => {
+      expect(await trx.selectFrom('websites').selectAll().execute()).toEqual([]);
+      expect(await trx.selectFrom('ecommerce_orders').selectAll().execute()).toEqual([]);
+    });
+
+    await expect(
+      withTenantTransaction(db(), tenantB, async (trx) => {
+        await trx
+          .insertInto('payment_intents')
+          .values({
+            tenant_id: tenantB,
+            id: generateUuidV7(),
+            ecommerce_order_id: orderA,
+            provider: 'mock_gateway',
+            external_intent_id: 'pi_cross_1',
+            amount: '100.000000',
+            currency_code: 'INR',
+            idempotency_key: 'pi-cross-1',
           })
           .execute();
       }),
