@@ -10,6 +10,8 @@ const WORKSPACE_NAV_ITEMS: readonly NavItem[] = [
   { id: 'catalog', label: 'Catalog', href: '/workspace/catalog' },
   { id: 'pos', label: 'POS Register', href: '/workspace/pos' },
   { id: 'crm', label: 'CRM', href: '/workspace/crm' },
+  { id: 'accounting', label: 'Accounting', href: '/workspace/accounting' },
+  { id: 'procurement', label: 'Procurement', href: '/workspace/procurement' },
   { id: 'onboarding', label: 'Setup & Modules', href: '/workspace/onboarding' },
   { id: 'org', label: 'Organization & Roles', href: '/workspace/org' },
   { id: 'public', label: 'Public Home', href: '/' },
