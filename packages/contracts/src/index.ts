@@ -138,3 +138,73 @@ export {
   type UsageRecordInput,
   type BillingWebhookEvent,
 } from './subscriptions.js';
+export {
+  createUnitRequestSchema,
+  createProductRequestSchema,
+  createProductVariantRequestSchema,
+  createPriceListRequestSchema,
+  upsertPriceListItemRequestSchema,
+  type CreateUnitRequest,
+  type CreateProductRequest,
+  type CreateProductVariantRequest,
+  type CreatePriceListRequest,
+  type UpsertPriceListItemRequest,
+} from './catalog.js';
+export {
+  accountTypeSchema,
+  createAccountRequestSchema,
+  fiscalPeriodStatusSchema,
+  createFiscalPeriodRequestSchema,
+  journalLineInputSchema,
+  createJournalEntryRequestSchema,
+  type AccountType,
+  type CreateAccountRequest,
+  type FiscalPeriodStatus,
+  type CreateFiscalPeriodRequest,
+  type JournalLineInput,
+  type CreateJournalEntryRequest,
+} from './accounting.js';
+export {
+  stockMovementTypeSchema,
+  recordStockMovementRequestSchema,
+  createStockReservationRequestSchema,
+  type StockMovementType,
+  type RecordStockMovementRequest,
+  type CreateStockReservationRequest,
+} from './inventory.js';
+export {
+  salesOrderLineInputSchema,
+  createSalesOrderRequestSchema,
+  finalizeSalesOrderRequestSchema,
+  createSalesReturnRequestSchema,
+  recordManualPaymentRequestSchema,
+  type SalesOrderLineInput,
+  type CreateSalesOrderRequest,
+  type FinalizeSalesOrderRequest,
+  type CreateSalesReturnRequest,
+  type RecordManualPaymentRequest,
+} from './sales-pos.js';
+export {
+  createSupplierRequestSchema,
+  createPurchaseOrderRequestSchema,
+  recordGoodsReceiptRequestSchema,
+  createSupplierBillRequestSchema,
+  type CreateSupplierRequest,
+  type CreatePurchaseOrderRequest,
+  type RecordGoodsReceiptRequest,
+  type CreateSupplierBillRequest,
+} from './procurement.js';
+export {
+  createCrmPartyRequestSchema,
+  createCrmLeadRequestSchema,
+  createCrmTicketRequestSchema,
+  type CreateCrmPartyRequest,
+  type CreateCrmLeadRequest,
+  type CreateCrmTicketRequest,
+} from './crm.js';
+export {
+  taxTypeSchema,
+  createTaxRuleRequestSchema,
+  type TaxType,
+  type CreateTaxRuleRequest,
+} from './tax.js';

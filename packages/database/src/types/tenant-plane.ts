@@ -162,6 +162,346 @@ export interface ModuleActivationsTable {
   updated_at: Generated<Date>;
 }
 
+export interface UnitsTable {
+  tenant_id: string;
+  id: string;
+  code: string;
+  name: string;
+  precision_scale: Generated<number>;
+  created_at: Generated<Date>;
+}
+
+export interface ProductsTable {
+  tenant_id: string;
+  id: string;
+  sku: string;
+  name: string;
+  product_type: 'goods' | 'service' | 'bundle' | 'digital';
+  base_unit_id: string;
+  track_inventory: Generated<boolean>;
+  default_price: string;
+  currency_code: string;
+  tax_category_code: string | null;
+  status: Generated<'active' | 'archived'>;
+  created_at: Generated<Date>;
+  updated_at: Generated<Date>;
+}
+
+export interface ProductVariantsTable {
+  tenant_id: string;
+  id: string;
+  product_id: string;
+  sku: string;
+  name: string;
+  attributes: Generated<Record<string, unknown>>;
+  price_override: string | null;
+  status: Generated<'active' | 'archived'>;
+  created_at: Generated<Date>;
+}
+
+export interface PriceListsTable {
+  tenant_id: string;
+  id: string;
+  name: string;
+  currency_code: string;
+  valid_from: Date | null;
+  valid_to: Date | null;
+  status: Generated<'active' | 'inactive'>;
+  created_at: Generated<Date>;
+}
+
+export interface PriceListItemsTable {
+  tenant_id: string;
+  id: string;
+  price_list_id: string;
+  product_id: string;
+  variant_id: string | null;
+  unit_price: string;
+  min_qty: Generated<string>;
+  created_at: Generated<Date>;
+}
+
+export interface TaxRulesTable {
+  tenant_id: string;
+  id: string;
+  code: string;
+  name: string;
+  jurisdiction: string;
+  tax_type: 'gst' | 'vat' | 'sales_tax' | 'tds' | 'withholding';
+  rate_percent: string;
+  valid_from: Date;
+  valid_to: Date | null;
+  created_at: Generated<Date>;
+}
+
+export interface ChartOfAccountsTable {
+  tenant_id: string;
+  id: string;
+  legal_entity_id: string;
+  code: string;
+  name: string;
+  account_type: 'asset' | 'liability' | 'equity' | 'revenue' | 'expense';
+  currency_code: string;
+  status: Generated<'active' | 'inactive'>;
+  created_at: Generated<Date>;
+}
+
+export interface FiscalPeriodsTable {
+  tenant_id: string;
+  id: string;
+  legal_entity_id: string;
+  period_key: string;
+  starts_on: Date;
+  ends_on: Date;
+  status: Generated<'open' | 'closed' | 'locked'>;
+  closed_at: Date | null;
+  created_at: Generated<Date>;
+}
+
+export interface JournalEntriesTable {
+  tenant_id: string;
+  id: string;
+  legal_entity_id: string;
+  fiscal_period_id: string;
+  entry_date: Date;
+  source_type: string;
+  source_id: string;
+  posting_key: string;
+  memo: string | null;
+  status: Generated<'draft' | 'posted' | 'reversed'>;
+  reversed_by_entry_id: string | null;
+  posted_at: Date | null;
+  created_at: Generated<Date>;
+}
+
+export interface JournalLinesTable {
+  tenant_id: string;
+  id: string;
+  journal_entry_id: string;
+  account_id: string;
+  line_no: number;
+  debit: Generated<string>;
+  credit: Generated<string>;
+  currency_code: string;
+  exchange_rate: Generated<string>;
+  memo: string | null;
+  created_at: Generated<Date>;
+}
+
+export interface StockItemsTable {
+  tenant_id: string;
+  id: string;
+  warehouse_unit_id: string;
+  product_id: string;
+  variant_id: string | null;
+  on_hand: Generated<string>;
+  reserved: Generated<string>;
+  avg_unit_cost: Generated<string>;
+  updated_at: Generated<Date>;
+}
+
+export interface StockMovementsTable {
+  tenant_id: string;
+  id: string;
+  warehouse_unit_id: string;
+  product_id: string;
+  variant_id: string | null;
+  movement_type:
+    | 'receipt'
+    | 'sale'
+    | 'return_in'
+    | 'transfer_out'
+    | 'transfer_in'
+    | 'adjustment'
+    | 'reservation_hold'
+    | 'reservation_release';
+  quantity_delta: string;
+  unit_cost: string;
+  source_type: string;
+  source_id: string;
+  reason: string | null;
+  occurred_at: Generated<Date>;
+}
+
+export interface StockReservationsTable {
+  tenant_id: string;
+  id: string;
+  warehouse_unit_id: string;
+  product_id: string;
+  variant_id: string | null;
+  quantity: string;
+  source_type: string;
+  source_id: string;
+  status: Generated<'active' | 'released' | 'fulfilled' | 'expired'>;
+  expires_at: Date;
+  created_at: Generated<Date>;
+}
+
+export interface CrmPartiesTable {
+  tenant_id: string;
+  id: string;
+  party_type: 'person' | 'organization';
+  name: string;
+  email: string | null;
+  phone: string | null;
+  is_customer: Generated<boolean>;
+  is_supplier: Generated<boolean>;
+  tax_id: string | null;
+  created_at: Generated<Date>;
+  updated_at: Generated<Date>;
+}
+
+export interface CrmLeadsTable {
+  tenant_id: string;
+  id: string;
+  party_id: string | null;
+  title: string;
+  source: string | null;
+  estimated_value: string | null;
+  stage: Generated<'new' | 'qualified' | 'proposal' | 'won' | 'lost'>;
+  created_at: Generated<Date>;
+}
+
+export interface CrmTicketsTable {
+  tenant_id: string;
+  id: string;
+  party_id: string;
+  subject: string;
+  priority: Generated<'low' | 'medium' | 'high' | 'urgent'>;
+  description: string;
+  status: Generated<'open' | 'in_progress' | 'resolved' | 'closed'>;
+  created_at: Generated<Date>;
+}
+
+export interface SalesOrdersTable {
+  tenant_id: string;
+  id: string;
+  legal_entity_id: string;
+  warehouse_unit_id: string;
+  customer_party_id: string | null;
+  order_number: string;
+  channel: Generated<'pos' | 'direct' | 'b2b'>;
+  currency_code: string;
+  subtotal_amount: Generated<string>;
+  tax_amount: Generated<string>;
+  discount_amount: Generated<string>;
+  total_amount: Generated<string>;
+  status: Generated<'draft' | 'finalized' | 'partially_returned' | 'returned' | 'canceled'>;
+  version: Generated<number>;
+  finalized_at: Date | null;
+  created_at: Generated<Date>;
+}
+
+export interface SalesOrderItemsTable {
+  tenant_id: string;
+  id: string;
+  sales_order_id: string;
+  product_id: string;
+  variant_id: string | null;
+  quantity: string;
+  unit_price: string;
+  tax_rate_percent: Generated<string>;
+  tax_amount: Generated<string>;
+  discount_amount: Generated<string>;
+  line_total: string;
+}
+
+export interface InvoicesTable {
+  tenant_id: string;
+  id: string;
+  legal_entity_id: string;
+  sales_order_id: string;
+  invoice_number: string;
+  currency_code: string;
+  total_amount: string;
+  paid_amount: Generated<string>;
+  status: Generated<'issued' | 'partially_paid' | 'paid' | 'voided'>;
+  issued_at: Generated<Date>;
+}
+
+export interface SalesReturnsTable {
+  tenant_id: string;
+  id: string;
+  sales_order_id: string;
+  invoice_id: string | null;
+  return_number: string;
+  reason: string;
+  total_refund_amount: Generated<string>;
+  created_at: Generated<Date>;
+}
+
+export interface ManualPaymentsTable {
+  tenant_id: string;
+  id: string;
+  invoice_id: string;
+  amount: string;
+  currency_code: string;
+  method: 'cash' | 'bank_transfer' | 'cheque' | 'upi_manual';
+  reference: string | null;
+  idempotency_key: string;
+  received_at: Generated<Date>;
+}
+
+export interface SuppliersTable {
+  tenant_id: string;
+  id: string;
+  name: string;
+  tax_id: string | null;
+  email: string | null;
+  phone: string | null;
+  payment_terms_days: Generated<number>;
+  status: Generated<'active' | 'inactive'>;
+  created_at: Generated<Date>;
+}
+
+export interface PurchaseOrdersTable {
+  tenant_id: string;
+  id: string;
+  legal_entity_id: string;
+  warehouse_unit_id: string;
+  supplier_id: string;
+  po_number: string;
+  currency_code: string;
+  total_amount: Generated<string>;
+  status: Generated<'draft' | 'approved' | 'partially_received' | 'received' | 'closed' | 'canceled'>;
+  created_at: Generated<Date>;
+}
+
+export interface PurchaseOrderItemsTable {
+  tenant_id: string;
+  id: string;
+  purchase_order_id: string;
+  product_id: string;
+  variant_id: string | null;
+  ordered_qty: string;
+  received_qty: Generated<string>;
+  unit_cost: string;
+}
+
+export interface GoodsReceiptsTable {
+  tenant_id: string;
+  id: string;
+  purchase_order_id: string;
+  receipt_number: string;
+  idempotency_key: string;
+  received_at: Generated<Date>;
+}
+
+export interface SupplierBillsTable {
+  tenant_id: string;
+  id: string;
+  legal_entity_id: string;
+  supplier_id: string;
+  purchase_order_id: string | null;
+  goods_receipt_id: string | null;
+  bill_number: string;
+  currency_code: string;
+  total_amount: string;
+  due_date: Date;
+  status: Generated<'open' | 'approved' | 'paid' | 'voided'>;
+  created_at: Generated<Date>;
+}
+
 export interface TenantDatabase {
   tenant_placement_fence: TenantPlacementFenceTable;
   legal_entities: LegalEntitiesTable;
@@ -177,4 +517,30 @@ export interface TenantDatabase {
   org_edges: OrgEdgesTable;
   org_closure: OrgClosureTable;
   module_activations: ModuleActivationsTable;
+  units: UnitsTable;
+  products: ProductsTable;
+  product_variants: ProductVariantsTable;
+  price_lists: PriceListsTable;
+  price_list_items: PriceListItemsTable;
+  tax_rules: TaxRulesTable;
+  chart_of_accounts: ChartOfAccountsTable;
+  fiscal_periods: FiscalPeriodsTable;
+  journal_entries: JournalEntriesTable;
+  journal_lines: JournalLinesTable;
+  stock_items: StockItemsTable;
+  stock_movements: StockMovementsTable;
+  stock_reservations: StockReservationsTable;
+  crm_parties: CrmPartiesTable;
+  crm_leads: CrmLeadsTable;
+  crm_tickets: CrmTicketsTable;
+  sales_orders: SalesOrdersTable;
+  sales_order_items: SalesOrderItemsTable;
+  invoices: InvoicesTable;
+  sales_returns: SalesReturnsTable;
+  manual_payments: ManualPaymentsTable;
+  suppliers: SuppliersTable;
+  purchase_orders: PurchaseOrdersTable;
+  purchase_order_items: PurchaseOrderItemsTable;
+  goods_receipts: GoodsReceiptsTable;
+  supplier_bills: SupplierBillsTable;
 }
