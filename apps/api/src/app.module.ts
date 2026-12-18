@@ -18,11 +18,19 @@ import {
 import { BillingService } from './billing/billing.service.js';
 import { CatalogController } from './catalog/catalog.controller.js';
 import { CatalogService } from './catalog/catalog.service.js';
+import { CrmController } from './crm/crm.controller.js';
+import { CrmService } from './crm/crm.service.js';
 import { HealthController } from './health/health.controller.js';
+import { InventoryController } from './inventory/inventory.controller.js';
+import { InventoryService } from './inventory/inventory.service.js';
 import { OnboardingController } from './onboarding/onboarding.controller.js';
 import { OnboardingService } from './onboarding/onboarding.service.js';
 import { OrgController } from './org/org.controller.js';
 import { OrgService } from './org/org.service.js';
+import { ProcurementController } from './procurement/procurement.controller.js';
+import { ProcurementService } from './procurement/procurement.service.js';
+import { SalesController } from './sales/sales.controller.js';
+import { SalesService } from './sales/sales.service.js';
 import { InMemorySessionStore, SESSION_STORE } from './sessions/session.store.js';
 import { SessionsController } from './sessions/sessions.controller.js';
 import { TaxController } from './tax/tax.controller.js';
@@ -43,6 +51,10 @@ import { TenantsController } from './tenants/tenants.controller.js';
     CatalogController,
     TaxController,
     AccountingController,
+    InventoryController,
+    SalesController,
+    ProcurementController,
+    CrmController,
   ],
   providers: [
     AuthService,
@@ -53,6 +65,10 @@ import { TenantsController } from './tenants/tenants.controller.js';
     CatalogService,
     TaxService,
     AccountingService,
+    InventoryService,
+    SalesService,
+    ProcurementService,
+    CrmService,
     {
       provide: TENANT_REPOSITORY,
       useClass: InMemoryTenantRepository,
