@@ -81,6 +81,7 @@ describe('PostgreSQL 17 RLS isolation & pooled connection safety', () => {
       '20261214000200_tenant_plane_core.sql',
       '20261216000100_control_plane_identity_billing.sql',
       '20261216000200_tenant_plane_rbac_org_modules.sql',
+      '20261218000100_tenant_plane_commerce_ledger_stock.sql',
     ]);
 
     const secondRun = await runMigrations(migrationPool);
@@ -433,5 +434,261 @@ describe('PostgreSQL 17 RLS isolation & pooled connection safety', () => {
     ]) {
       await expect(pool().query(`SELECT id FROM ${table}`)).rejects.toThrow(/permission denied/i);
     }
+  });
+
+  it('enforces FORCE RLS, composite FKs, and journal balance trigger across all Phase 3 tenant tables', async () => {
+    const phase3Tables = [
+      'units',
+      'products',
+      'product_variants',
+      'price_lists',
+      'price_list_items',
+      'tax_rules',
+      'chart_of_accounts',
+      'fiscal_periods',
+      'journal_entries',
+      'journal_lines',
+      'stock_items',
+      'stock_movements',
+      'stock_reservations',
+      'crm_parties',
+      'crm_leads',
+      'crm_tickets',
+      'sales_orders',
+      'sales_order_items',
+      'invoices',
+      'sales_returns',
+      'manual_payments',
+      'suppliers',
+      'purchase_orders',
+      'purchase_order_items',
+      'goods_receipts',
+      'supplier_bills',
+    ];
+
+    if (!adminPool) {
+      throw new Error('adminPool not initialized');
+    }
+    const rlsRes = await adminPool.query<{
+      relname: string;
+      relrowsecurity: boolean;
+      relforcerowsecurity: boolean;
+    }>(
+      `SELECT relname, relrowsecurity, relforcerowsecurity FROM pg_class WHERE relname = ANY($1::text[])`,
+      [phase3Tables],
+    );
+    expect(rlsRes.rows).toHaveLength(phase3Tables.length);
+    for (const row of rlsRes.rows) {
+      expect(row.relrowsecurity).toBe(true);
+      expect(row.relforcerowsecurity).toBe(true);
+    }
+
+    const unitA = generateUuidV7();
+    const productA = generateUuidV7();
+    const cashAcctA = generateUuidV7();
+    const revAcctA = generateUuidV7();
+    const periodA = generateUuidV7();
+    const balancedEntryA = generateUuidV7();
+    const whA = generateUuidV7();
+
+    await withTenantTransaction(db(), tenantA, async (trx) => {
+      await trx
+        .insertInto('units')
+        .values({ tenant_id: tenantA, id: unitA, code: 'PCS', name: 'Pieces' })
+        .execute();
+      await trx
+        .insertInto('products')
+        .values({
+          tenant_id: tenantA,
+          id: productA,
+          sku: 'SKU-A-1',
+          name: 'Product A',
+          product_type: 'goods',
+          base_unit_id: unitA,
+          default_price: '100.000000',
+          currency_code: 'INR',
+          tax_category_code: null,
+        })
+        .execute();
+      await trx
+        .insertInto('operational_units')
+        .values({
+          tenant_id: tenantA,
+          id: whA,
+          legal_entity_id: entityA,
+          name: 'WH A',
+          unit_type: 'warehouse',
+          status: 'active',
+        })
+        .execute();
+      await trx
+        .insertInto('stock_items')
+        .values({
+          tenant_id: tenantA,
+          id: generateUuidV7(),
+          warehouse_unit_id: whA,
+          product_id: productA,
+          variant_id: null,
+          on_hand: '10.000000',
+          reserved: '0.000000',
+          avg_unit_cost: '60.000000',
+        })
+        .execute();
+      await trx
+        .insertInto('chart_of_accounts')
+        .values([
+          {
+            tenant_id: tenantA,
+            id: cashAcctA,
+            legal_entity_id: entityA,
+            code: '1000',
+            name: 'Cash',
+            account_type: 'asset',
+            currency_code: 'INR',
+          },
+          {
+            tenant_id: tenantA,
+            id: revAcctA,
+            legal_entity_id: entityA,
+            code: '4000',
+            name: 'Revenue',
+            account_type: 'revenue',
+            currency_code: 'INR',
+          },
+        ])
+        .execute();
+      await trx
+        .insertInto('fiscal_periods')
+        .values({
+          tenant_id: tenantA,
+          id: periodA,
+          legal_entity_id: entityA,
+          period_key: '2026-12',
+          starts_on: new Date('2026-12-01'),
+          ends_on: new Date('2026-12-31'),
+        })
+        .execute();
+      await trx
+        .insertInto('journal_entries')
+        .values({
+          tenant_id: tenantA,
+          id: balancedEntryA,
+          legal_entity_id: entityA,
+          fiscal_period_id: periodA,
+          entry_date: new Date('2026-12-18'),
+          source_type: 'sale',
+          source_id: generateUuidV7(),
+          posting_key: 'sale-bal-1',
+          memo: 'Balanced sale',
+          status: 'posted',
+          reversed_by_entry_id: null,
+          posted_at: new Date(),
+        })
+        .execute();
+      await trx
+        .insertInto('journal_lines')
+        .values([
+          {
+            tenant_id: tenantA,
+            id: generateUuidV7(),
+            journal_entry_id: balancedEntryA,
+            account_id: cashAcctA,
+            line_no: 1,
+            debit: '100.000000',
+            credit: '0.000000',
+            currency_code: 'INR',
+            memo: null,
+          },
+          {
+            tenant_id: tenantA,
+            id: generateUuidV7(),
+            journal_entry_id: balancedEntryA,
+            account_id: revAcctA,
+            line_no: 2,
+            debit: '0.000000',
+            credit: '100.000000',
+            currency_code: 'INR',
+            memo: null,
+          },
+        ])
+        .execute();
+    });
+
+    // Unbalanced posted journal entry is rejected at COMMIT by DB constraint trigger.
+    const unbalancedId = generateUuidV7();
+    await expect(
+      withTenantTransaction(db(), tenantA, async (trx) => {
+        await trx
+          .insertInto('journal_entries')
+          .values({
+            tenant_id: tenantA,
+            id: unbalancedId,
+            legal_entity_id: entityA,
+            fiscal_period_id: periodA,
+            entry_date: new Date('2026-12-18'),
+            source_type: 'sale',
+            source_id: generateUuidV7(),
+            posting_key: 'sale-unbal-1',
+            memo: 'Unbalanced sale',
+            status: 'posted',
+            reversed_by_entry_id: null,
+            posted_at: new Date(),
+          })
+          .execute();
+        await trx
+          .insertInto('journal_lines')
+          .values([
+            {
+              tenant_id: tenantA,
+              id: generateUuidV7(),
+              journal_entry_id: unbalancedId,
+              account_id: cashAcctA,
+              line_no: 1,
+              debit: '100.000000',
+              credit: '0.000000',
+              currency_code: 'INR',
+              memo: null,
+            },
+            {
+              tenant_id: tenantA,
+              id: generateUuidV7(),
+              journal_entry_id: unbalancedId,
+              account_id: revAcctA,
+              line_no: 2,
+              debit: '0.000000',
+              credit: '90.000000',
+              currency_code: 'INR',
+              memo: null,
+            },
+          ])
+          .execute();
+      }),
+    ).rejects.toThrow(/does not balance/i);
+
+    // Tenant B sees 0 rows across Phase 3 tables and cannot reference Tenant A's unit via composite FK.
+    await withTenantTransaction(db(), tenantB, async (trx) => {
+      expect(await trx.selectFrom('products').selectAll().execute()).toEqual([]);
+      expect(await trx.selectFrom('journal_entries').selectAll().execute()).toEqual([]);
+      expect(await trx.selectFrom('stock_items').selectAll().execute()).toEqual([]);
+    });
+
+    await expect(
+      withTenantTransaction(db(), tenantB, async (trx) => {
+        await trx
+          .insertInto('products')
+          .values({
+            tenant_id: tenantB,
+            id: generateUuidV7(),
+            sku: 'SKU-B-X',
+            name: 'Cross-Tenant Unit FK',
+            product_type: 'goods',
+            base_unit_id: unitA,
+            default_price: '50.000000',
+            currency_code: 'USD',
+            tax_category_code: null,
+          })
+          .execute();
+      }),
+    ).rejects.toThrow(/foreign key constraint/i);
   });
 });
