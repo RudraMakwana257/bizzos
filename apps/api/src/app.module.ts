@@ -20,6 +20,10 @@ import { CatalogController } from './catalog/catalog.controller.js';
 import { CatalogService } from './catalog/catalog.service.js';
 import { CrmController } from './crm/crm.controller.js';
 import { CrmService } from './crm/crm.service.js';
+import { EcommerceController } from './ecommerce/ecommerce.controller.js';
+import { EcommerceService } from './ecommerce/ecommerce.service.js';
+import { FulfillmentController } from './fulfillment/fulfillment.controller.js';
+import { FulfillmentService } from './fulfillment/fulfillment.service.js';
 import { HealthController } from './health/health.controller.js';
 import { InventoryController } from './inventory/inventory.controller.js';
 import { InventoryService } from './inventory/inventory.service.js';
@@ -27,6 +31,12 @@ import { OnboardingController } from './onboarding/onboarding.controller.js';
 import { OnboardingService } from './onboarding/onboarding.service.js';
 import { OrgController } from './org/org.controller.js';
 import { OrgService } from './org/org.service.js';
+import {
+  MockPaymentGatewayAdapter,
+  PAYMENT_GATEWAY_ADAPTER,
+} from './payments/payment-gateway.js';
+import { PaymentsController } from './payments/payments.controller.js';
+import { PaymentsService } from './payments/payments.service.js';
 import { ProcurementController } from './procurement/procurement.controller.js';
 import { ProcurementService } from './procurement/procurement.service.js';
 import { SalesController } from './sales/sales.controller.js';
@@ -58,6 +68,9 @@ import { WebsiteService } from './website/website.service.js';
     ProcurementController,
     CrmController,
     WebsiteController,
+    EcommerceController,
+    PaymentsController,
+    FulfillmentController,
   ],
   providers: [
     AuthService,
@@ -73,6 +86,13 @@ import { WebsiteService } from './website/website.service.js';
     ProcurementService,
     CrmService,
     WebsiteService,
+    EcommerceService,
+    PaymentsService,
+    FulfillmentService,
+    {
+      provide: PAYMENT_GATEWAY_ADAPTER,
+      useClass: MockPaymentGatewayAdapter,
+    },
     {
       provide: TENANT_REPOSITORY,
       useClass: InMemoryTenantRepository,
