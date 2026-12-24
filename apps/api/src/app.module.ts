@@ -29,10 +29,16 @@ import { HrController } from './hr/hr.controller.js';
 import { HrService } from './hr/hr.service.js';
 import { InventoryController } from './inventory/inventory.controller.js';
 import { InventoryService } from './inventory/inventory.service.js';
+import { LogisticsController } from './logistics/logistics.controller.js';
+import { LogisticsService } from './logistics/logistics.service.js';
 import { ManufacturingController } from './manufacturing/manufacturing.controller.js';
 import { ManufacturingService } from './manufacturing/manufacturing.service.js';
+import { MarketingController } from './marketing/marketing.controller.js';
+import { MarketingService } from './marketing/marketing.service.js';
 import { OnboardingController } from './onboarding/onboarding.controller.js';
 import { OnboardingService } from './onboarding/onboarding.service.js';
+import { OperationsController } from './operations/operations.controller.js';
+import { OperationsService } from './operations/operations.service.js';
 import { OrgController } from './org/org.controller.js';
 import { OrgService } from './org/org.service.js';
 import {
@@ -80,6 +86,9 @@ import { WebsiteService } from './website/website.service.js';
     HrController,
     PayrollController,
     ManufacturingController,
+    LogisticsController,
+    OperationsController,
+    MarketingController,
   ],
   providers: [
     AuthService,
@@ -101,6 +110,9 @@ import { WebsiteService } from './website/website.service.js';
     HrService,
     PayrollService,
     ManufacturingService,
+    LogisticsService,
+    OperationsService,
+    MarketingService,
     {
       provide: PAYMENT_GATEWAY_ADAPTER,
       useClass: MockPaymentGatewayAdapter,
