@@ -83,6 +83,7 @@ describe('PostgreSQL 17 RLS isolation & pooled connection safety', () => {
       '20261216000200_tenant_plane_rbac_org_modules.sql',
       '20261218000100_tenant_plane_commerce_ledger_stock.sql',
       '20261218000200_tenant_plane_website_checkout.sql',
+      '20261219000100_tenant_plane_hr_mfg_ops.sql',
     ]);
 
     const secondRun = await runMigrations(migrationPool);
@@ -138,7 +139,7 @@ describe('PostgreSQL 17 RLS isolation & pooled connection safety', () => {
     if (migrationPool) await migrationPool.end();
     if (adminPool) await adminPool.end();
     if (container) await container.stop();
-  }, 60_000);
+  }, 120_000);
 
   it('T-FND-001: fails closed on cross-tenant queries, writes, and composite FK attempts', async () => {
     // Tenant B cannot read Tenant A's legal entity.
@@ -787,6 +788,137 @@ describe('PostgreSQL 17 RLS isolation & pooled connection safety', () => {
             amount: '100.000000',
             currency_code: 'INR',
             idempotency_key: 'pi-cross-1',
+          })
+          .execute();
+      }),
+    ).rejects.toThrow(/foreign key constraint/i);
+  });
+
+  it('enforces FORCE RLS and composite FKs across all Phase 5 HR/payroll, manufacturing, logistics, ops & marketing tables', async () => {
+    const phase5Tables = [
+      'employees',
+      'employment_contracts',
+      'attendance_records',
+      'leave_requests',
+      'payroll_runs',
+      'payslips',
+      'bills_of_materials',
+      'work_orders',
+      'quality_checks',
+      'carrier_shipments',
+      'projects',
+      'project_tasks',
+      'time_entries',
+      'marketing_campaigns',
+      'consent_records',
+    ];
+
+    if (!adminPool) {
+      throw new Error('adminPool not initialized');
+    }
+    const rlsRes = await adminPool.query<{
+      relname: string;
+      relrowsecurity: boolean;
+      relforcerowsecurity: boolean;
+    }>(
+      `SELECT relname, relrowsecurity, relforcerowsecurity FROM pg_class WHERE relname = ANY($1::text[])`,
+      [phase5Tables],
+    );
+    expect(rlsRes.rows).toHaveLength(phase5Tables.length);
+    for (const row of rlsRes.rows) {
+      expect(row.relrowsecurity).toBe(true);
+      expect(row.relforcerowsecurity).toBe(true);
+    }
+
+    const empA = generateUuidV7();
+    const projectA = generateUuidV7();
+    await withTenantTransaction(db(), tenantA, async (trx) => {
+      await trx
+        .insertInto('employees')
+        .values({
+          tenant_id: tenantA,
+          id: empA,
+          legal_entity_id: entityA,
+          operational_unit_id: null,
+          manager_employee_id: null,
+          user_id: null,
+          employee_code: 'EMP-A-001',
+          full_name: 'Alice TenantA',
+          work_email: 'alice@tenanta.example.com',
+          restricted_pii_ref: null,
+          hired_at: '2026-01-01',
+          terminated_at: null,
+        })
+        .execute();
+      await trx
+        .insertInto('employment_contracts')
+        .values({
+          tenant_id: tenantA,
+          id: generateUuidV7(),
+          employee_id: empA,
+          employment_type: 'salaried',
+          base_rate: '5000.000000',
+          currency_code: 'USD',
+          pay_frequency: 'monthly',
+          effective_from: '2026-01-01',
+          effective_to: null,
+        })
+        .execute();
+      await trx
+        .insertInto('projects')
+        .values({
+          tenant_id: tenantA,
+          id: projectA,
+          legal_entity_id: entityA,
+          operational_unit_id: null,
+          customer_party_id: null,
+          code: 'PRJ-A-1',
+          name: 'Tenant A Rollout',
+          start_date: '2026-12-01',
+          due_date: null,
+        })
+        .execute();
+      await trx
+        .insertInto('marketing_campaigns')
+        .values({
+          tenant_id: tenantA,
+          id: generateUuidV7(),
+          legal_entity_id: entityA,
+          name: 'Launch Blast',
+          channel: 'email',
+          budget_amount: '250.000000',
+          currency_code: 'USD',
+          send_cap: 1000,
+          approved_by_user_id: null,
+          scheduled_at: null,
+        })
+        .execute();
+    });
+
+    // Tenant B sees zero rows from Tenant A and cannot reference Tenant A's employee or project via composite FK.
+    await withTenantTransaction(db(), tenantB, async (trx) => {
+      expect(await trx.selectFrom('employees').selectAll().execute()).toEqual([]);
+      expect(await trx.selectFrom('employment_contracts').selectAll().execute()).toEqual([]);
+      expect(await trx.selectFrom('projects').selectAll().execute()).toEqual([]);
+      expect(await trx.selectFrom('marketing_campaigns').selectAll().execute()).toEqual([]);
+    });
+
+    await expect(
+      withTenantTransaction(db(), tenantB, async (trx) => {
+        await trx
+          .insertInto('time_entries')
+          .values({
+            tenant_id: tenantB,
+            id: generateUuidV7(),
+            project_id: projectA,
+            task_id: null,
+            employee_id: empA,
+            work_date: '2026-12-19',
+            hours: '4.000000',
+            description: null,
+            approved_by_user_id: null,
+            approved_at: null,
+            idempotency_key: 'cross-tenant-te-1',
           })
           .execute();
       }),

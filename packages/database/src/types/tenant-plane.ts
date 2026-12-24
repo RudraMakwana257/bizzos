@@ -637,6 +637,244 @@ export interface CustomerPortalSessionsTable {
   created_at: Generated<Date>;
 }
 
+export interface EmployeesTable {
+  tenant_id: string;
+  id: string;
+  legal_entity_id: string;
+  operational_unit_id: string | null;
+  manager_employee_id: string | null;
+  user_id: string | null;
+  employee_code: string;
+  full_name: string;
+  work_email: string | null;
+  restricted_pii_ref: string | null;
+  status: Generated<'active' | 'on_leave' | 'terminated'>;
+  hired_at: Date | string;
+  terminated_at: Date | string | null;
+  created_at: Generated<Date>;
+  updated_at: Generated<Date>;
+}
+
+export interface EmploymentContractsTable {
+  tenant_id: string;
+  id: string;
+  employee_id: string;
+  employment_type: 'salaried' | 'daily_wage' | 'contractor';
+  base_rate: string;
+  currency_code: string;
+  pay_frequency: 'monthly' | 'biweekly' | 'weekly' | 'daily';
+  effective_from: Date | string;
+  effective_to: Date | string | null;
+  status: Generated<'draft' | 'active' | 'superseded' | 'ended'>;
+  created_at: Generated<Date>;
+}
+
+export interface AttendanceRecordsTable {
+  tenant_id: string;
+  id: string;
+  employee_id: string;
+  work_date: Date | string;
+  status: 'present' | 'absent' | 'half_day' | 'leave' | 'holiday';
+  hours_worked: Generated<string>;
+  overtime_hours: Generated<string>;
+  timezone: Generated<string>;
+  created_at: Generated<Date>;
+}
+
+export interface LeaveRequestsTable {
+  tenant_id: string;
+  id: string;
+  employee_id: string;
+  leave_type: 'annual' | 'sick' | 'unpaid' | 'parental' | 'other';
+  start_date: Date | string;
+  end_date: Date | string;
+  total_days: string;
+  reason: string | null;
+  status: Generated<'pending' | 'approved' | 'rejected' | 'canceled'>;
+  decided_by_user_id: string | null;
+  decision_note: string | null;
+  decided_at: Date | null;
+  created_at: Generated<Date>;
+}
+
+export interface PayrollRunsTable {
+  tenant_id: string;
+  id: string;
+  legal_entity_id: string;
+  period_start: Date | string;
+  period_end: Date | string;
+  currency_code: string;
+  gross_total: Generated<string>;
+  deductions_total: Generated<string>;
+  net_total: Generated<string>;
+  status: Generated<'draft' | 'calculated' | 'approved' | 'posted' | 'reversed'>;
+  journal_entry_id: string | null;
+  posting_key: string | null;
+  idempotency_key: string;
+  approved_by_user_id: string | null;
+  approved_at: Date | null;
+  posted_at: Date | null;
+  created_at: Generated<Date>;
+}
+
+export interface PayslipsTable {
+  tenant_id: string;
+  id: string;
+  payroll_run_id: string;
+  employee_id: string;
+  gross_amount: Generated<string>;
+  deductions_amount: Generated<string>;
+  net_amount: Generated<string>;
+  currency_code: string;
+  calculation_snapshot: Generated<Record<string, unknown>>;
+  status: Generated<'calculated' | 'approved' | 'paid' | 'adjusted'>;
+  adjustment_of_payslip_id: string | null;
+  created_at: Generated<Date>;
+}
+
+export interface BillsOfMaterialsTable {
+  tenant_id: string;
+  id: string;
+  finished_product_id: string;
+  finished_variant_id: string | null;
+  revision: Generated<number>;
+  yield_quantity: string;
+  components: Generated<string>;
+  status: Generated<'draft' | 'active' | 'archived'>;
+  created_at: Generated<Date>;
+  updated_at: Generated<Date>;
+}
+
+export interface WorkOrdersTable {
+  tenant_id: string;
+  id: string;
+  legal_entity_id: string;
+  warehouse_unit_id: string;
+  bom_id: string;
+  order_number: string;
+  planned_quantity: string;
+  produced_quantity: Generated<string>;
+  scrap_quantity: Generated<string>;
+  lot_number: string | null;
+  status: Generated<'planned' | 'in_progress' | 'qa_pending' | 'completed' | 'canceled'>;
+  idempotency_key: string;
+  started_at: Date | null;
+  completed_at: Date | null;
+  created_at: Generated<Date>;
+}
+
+export interface QualityChecksTable {
+  tenant_id: string;
+  id: string;
+  work_order_id: string;
+  inspection_stage: 'in_process' | 'final_release';
+  result: Generated<'pending' | 'passed' | 'failed' | 'hold'>;
+  lot_number: string | null;
+  inspector_user_id: string | null;
+  notes: string | null;
+  inspected_at: Date | null;
+  created_at: Generated<Date>;
+}
+
+export interface CarrierShipmentsTable {
+  tenant_id: string;
+  id: string;
+  fulfillment_id: string;
+  carrier_code: string;
+  service_level: string;
+  tracking_number: string;
+  carrier_status: Generated<
+    'label_created' | 'picked_up' | 'in_transit' | 'out_for_delivery' | 'delivered' | 'exception' | 'returned'
+  >;
+  weight_kg: string | null;
+  shipping_cost: Generated<string>;
+  currency_code: Generated<string>;
+  last_external_event_id: string | null;
+  tracking_events: Generated<string>;
+  idempotency_key: string;
+  created_at: Generated<Date>;
+  updated_at: Generated<Date>;
+}
+
+export interface ProjectsTable {
+  tenant_id: string;
+  id: string;
+  legal_entity_id: string;
+  operational_unit_id: string | null;
+  customer_party_id: string | null;
+  code: string;
+  name: string;
+  status: Generated<'planned' | 'active' | 'on_hold' | 'completed' | 'canceled'>;
+  billing_rate: Generated<string>;
+  currency_code: Generated<string>;
+  start_date: Date | string | null;
+  due_date: Date | string | null;
+  created_at: Generated<Date>;
+  updated_at: Generated<Date>;
+}
+
+export interface ProjectTasksTable {
+  tenant_id: string;
+  id: string;
+  project_id: string;
+  assignee_employee_id: string | null;
+  title: string;
+  description: string | null;
+  status: Generated<'todo' | 'in_progress' | 'blocked' | 'review' | 'done'>;
+  estimated_hours: Generated<string>;
+  due_date: Date | string | null;
+  created_at: Generated<Date>;
+  updated_at: Generated<Date>;
+}
+
+export interface TimeEntriesTable {
+  tenant_id: string;
+  id: string;
+  project_id: string;
+  task_id: string | null;
+  employee_id: string;
+  work_date: Date | string;
+  hours: string;
+  billable: Generated<boolean>;
+  description: string | null;
+  status: Generated<'draft' | 'submitted' | 'approved' | 'billed' | 'rejected'>;
+  approved_by_user_id: string | null;
+  approved_at: Date | null;
+  idempotency_key: string;
+  created_at: Generated<Date>;
+}
+
+export interface MarketingCampaignsTable {
+  tenant_id: string;
+  id: string;
+  legal_entity_id: string;
+  name: string;
+  channel: 'email' | 'sms' | 'whatsapp' | 'social' | 'web';
+  budget_amount: Generated<string>;
+  currency_code: string;
+  send_cap: number;
+  sent_count: Generated<number>;
+  segment_filter: Generated<Record<string, unknown>>;
+  status: Generated<
+    'draft' | 'pending_approval' | 'approved' | 'scheduled' | 'sending' | 'completed' | 'paused'
+  >;
+  approved_by_user_id: string | null;
+  scheduled_at: Date | null;
+  created_at: Generated<Date>;
+  updated_at: Generated<Date>;
+}
+
+export interface ConsentRecordsTable {
+  tenant_id: string;
+  id: string;
+  party_id: string;
+  channel: 'email' | 'sms' | 'whatsapp' | 'phone';
+  status: 'opted_in' | 'opted_out' | 'suppressed';
+  source: string;
+  lawful_basis: string;
+  recorded_at: Generated<Date>;
+}
+
 export interface TenantDatabase {
   tenant_placement_fence: TenantPlacementFenceTable;
   legal_entities: LegalEntitiesTable;
@@ -689,4 +927,19 @@ export interface TenantDatabase {
   payment_webhooks: PaymentWebhooksTable;
   fulfillments: FulfillmentsTable;
   customer_portal_sessions: CustomerPortalSessionsTable;
+  employees: EmployeesTable;
+  employment_contracts: EmploymentContractsTable;
+  attendance_records: AttendanceRecordsTable;
+  leave_requests: LeaveRequestsTable;
+  payroll_runs: PayrollRunsTable;
+  payslips: PayslipsTable;
+  bills_of_materials: BillsOfMaterialsTable;
+  work_orders: WorkOrdersTable;
+  quality_checks: QualityChecksTable;
+  carrier_shipments: CarrierShipmentsTable;
+  projects: ProjectsTable;
+  project_tasks: ProjectTasksTable;
+  time_entries: TimeEntriesTable;
+  marketing_campaigns: MarketingCampaignsTable;
+  consent_records: ConsentRecordsTable;
 }
