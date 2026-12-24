@@ -25,8 +25,12 @@ import { EcommerceService } from './ecommerce/ecommerce.service.js';
 import { FulfillmentController } from './fulfillment/fulfillment.controller.js';
 import { FulfillmentService } from './fulfillment/fulfillment.service.js';
 import { HealthController } from './health/health.controller.js';
+import { HrController } from './hr/hr.controller.js';
+import { HrService } from './hr/hr.service.js';
 import { InventoryController } from './inventory/inventory.controller.js';
 import { InventoryService } from './inventory/inventory.service.js';
+import { ManufacturingController } from './manufacturing/manufacturing.controller.js';
+import { ManufacturingService } from './manufacturing/manufacturing.service.js';
 import { OnboardingController } from './onboarding/onboarding.controller.js';
 import { OnboardingService } from './onboarding/onboarding.service.js';
 import { OrgController } from './org/org.controller.js';
@@ -37,6 +41,8 @@ import {
 } from './payments/payment-gateway.js';
 import { PaymentsController } from './payments/payments.controller.js';
 import { PaymentsService } from './payments/payments.service.js';
+import { PayrollController } from './payroll/payroll.controller.js';
+import { PayrollService } from './payroll/payroll.service.js';
 import { ProcurementController } from './procurement/procurement.controller.js';
 import { ProcurementService } from './procurement/procurement.service.js';
 import { SalesController } from './sales/sales.controller.js';
@@ -71,6 +77,9 @@ import { WebsiteService } from './website/website.service.js';
     EcommerceController,
     PaymentsController,
     FulfillmentController,
+    HrController,
+    PayrollController,
+    ManufacturingController,
   ],
   providers: [
     AuthService,
@@ -89,6 +98,9 @@ import { WebsiteService } from './website/website.service.js';
     EcommerceService,
     PaymentsService,
     FulfillmentService,
+    HrService,
+    PayrollService,
+    ManufacturingService,
     {
       provide: PAYMENT_GATEWAY_ADAPTER,
       useClass: MockPaymentGatewayAdapter,
