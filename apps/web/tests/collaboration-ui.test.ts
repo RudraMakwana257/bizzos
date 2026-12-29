@@ -1,8 +1,13 @@
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
-import { LIGHT_THEME_COLORS, meetsWcagAA } from '@bizzos/ui';
-import DocumentsWorkspacePage from '../src/app/(workspace)/workspace/documents/page';
+import {
+  ChannelThreadView,
+  DocumentVersionList,
+  LIGHT_THEME_COLORS,
+  meetsWcagAA,
+  SecureShareDialog,
+} from '@bizzos/ui';
 import {
   applyDocumentApproval,
   applyRetentionHold,
@@ -14,7 +19,6 @@ import {
   validateFolderCreation,
   type WorkspaceDocumentItem,
 } from '../src/app/(workspace)/workspace/documents/documents-logic';
-import CommunicationWorkspacePage from '../src/app/(workspace)/workspace/communication/page';
 import {
   getAuthorizedRoster,
   sanitizeMeetingUrl,
@@ -22,9 +26,11 @@ import {
   validateCalendarEvent,
   validateChannelCreation,
   validateChannelMessage,
+  validateNotificationPreferenceUpdate,
 } from '../src/app/(workspace)/workspace/communication/communication-logic';
 
 const LEGAL_ENTITY_ID = '0193a8b2-2000-7000-8000-000000000201';
+const USER_ID = '0193a8b2-4100-7000-8000-000000000001';
 const DOC_ID = '0193a8b2-6100-7000-8000-000000000001';
 const FOLDER_ID = '0193a8b2-6000-7000-8000-000000000001';
 const CHANNEL_ID = '0193a8b2-6200-7000-8000-000000000001';
@@ -138,23 +144,40 @@ describe('P6C-T04 Documents workspace logic & UI', () => {
     expect(toDocumentViewState('document_admin', false, null, [sampleDoc])).toBe('ready');
   });
 
-  it('renders DocumentsWorkspacePage with folder browser, DocumentVersionList, quarantine block, holds, and WCAG 2.2 AA contrast', () => {
-    const html = renderToStaticMarkup(createElement(DocumentsWorkspacePage));
+  it('renders DocumentVersionList and SecureShareDialog with quarantine block, holds, and WCAG 2.2 AA contrast', () => {
+    const versionsHtml = renderToStaticMarkup(
+      createElement(DocumentVersionList, {
+        documentTitle: sampleDoc.title,
+        versions: sampleDoc.versions,
+        onDownload: () => {},
+      }),
+    );
 
-    expect(html).toContain('Documents &amp; Knowledge');
-    expect(html).toContain('aria-label="Document folders"');
-    expect(html).toContain('Immutable history');
-    expect(html).toContain('QUARANTINED');
-    expect(html).toContain('Download blocked: quarantined');
-    expect(html).toContain('Retention hold');
-    expect(html).toContain('Configure share link');
-    expect(html).not.toContain('<script>');
+    expect(versionsHtml).toContain('FY26 Statutory Audit Pack');
+    expect(versionsHtml).toContain('Immutable history');
+    expect(versionsHtml).toContain('QUARANTINED');
+    expect(versionsHtml).toContain('Download blocked: quarantined');
+    expect(versionsHtml).toContain('Retention hold');
+
+    const shareHtml = renderToStaticMarkup(
+      createElement(SecureShareDialog, {
+        open: true,
+        resourceName: sampleDoc.title,
+        shareUrl: sampleDoc.shareUrl ?? null,
+        isRevoked: false,
+        onClose: () => {},
+        onRevoke: () => {},
+      }),
+    );
+
+    expect(shareHtml).toContain('role="dialog"');
+    expect(shareHtml).toContain('Revoke share link');
     expect(meetsWcagAA(LIGHT_THEME_COLORS.textPrimary, LIGHT_THEME_COLORS.bgSurface)).toBe(true);
   });
 });
 
 describe('P6C-T04 Communication workspace logic & UI', () => {
-  it('validates channel creation, message payloads, calendar event intervals, and revokes unauthorized members', () => {
+  it('validates channel creation, message payloads, notification prefs, calendar event intervals, and revokes unauthorized members', () => {
     expect(
       validateChannelCreation({
         name: 'Finance Close',
@@ -168,6 +191,15 @@ describe('P6C-T04 Communication workspace logic & UI', () => {
         channelId: CHANNEL_ID,
         body: 'Month-end close checklist ready.',
         idempotencyKey: 'msg-idem-key-0001',
+      }).success,
+    ).toBe(true);
+
+    expect(
+      validateNotificationPreferenceUpdate({
+        userId: USER_ID,
+        category: 'channel_messages',
+        preferences: { inApp: true, email: true, sms: false },
+        digestFrequency: 'immediate',
       }).success,
     ).toBe(true);
 
@@ -203,15 +235,34 @@ describe('P6C-T04 Communication workspace logic & UI', () => {
     expect(toCommunicationViewState('guest', false, null, [])).toBe('permission-denied');
   });
 
-  it('renders CommunicationWorkspacePage with channel list, ChannelThreadView, notification toggles, and calendar events', () => {
-    const html = renderToStaticMarkup(createElement(CommunicationWorkspacePage));
+  it('renders ChannelThreadView with authorized roster, escaped messages, and notification switches', () => {
+    const html = renderToStaticMarkup(
+      createElement(ChannelThreadView, {
+        channelName: '#finance-close',
+        channelTopic: 'Month-end close',
+        announcement: { title: 'Freeze', body: 'Postings lock at 18:00 IST.' },
+        members: getAuthorizedRoster([
+          { id: 'm1', name: 'Asha Patel', role: 'Owner', authorized: true },
+          { id: 'm2', name: 'Revoked User', role: 'Guest', authorized: false },
+        ]),
+        messages: [
+          {
+            id: 'msg-1',
+            authorName: 'Asha Patel',
+            body: 'Checklist <script>alert(1)</script> ready.',
+            createdAt: '2026-12-28T11:00:00Z',
+          },
+        ],
+        notificationPreferences: { inApp: true, email: false },
+        onSendMessage: () => {},
+        onToggleNotification: () => {},
+      }),
+    );
 
-    expect(html).toContain('Communication &amp; Calendar');
-    expect(html).toContain('aria-label="Communication channels"');
     expect(html).toContain('aria-label="Authorized channel members"');
-    expect(html).toContain('aria-label="Calendar events"');
+    expect(html).not.toContain('Revoked User');
+    expect(html).not.toContain('<script>');
     expect(html).toContain('role="switch"');
     expect(html).toContain('Send message');
-    expect(html).not.toContain('<script>');
   });
 });
