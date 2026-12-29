@@ -18,6 +18,8 @@ import {
 import { BillingService } from './billing/billing.service.js';
 import { CatalogController } from './catalog/catalog.controller.js';
 import { CatalogService } from './catalog/catalog.service.js';
+import { CommunicationController } from './communication/communication.controller.js';
+import { CommunicationService } from './communication/communication.service.js';
 import { CrmController } from './crm/crm.controller.js';
 import { CrmService } from './crm/crm.service.js';
 import { DocumentsController } from './documents/documents.controller.js';
@@ -51,6 +53,8 @@ import { PaymentsController } from './payments/payments.controller.js';
 import { PaymentsService } from './payments/payments.service.js';
 import { PayrollController } from './payroll/payroll.controller.js';
 import { PayrollService } from './payroll/payroll.service.js';
+import { PortalsController } from './portals/portals.controller.js';
+import { PortalsService } from './portals/portals.service.js';
 import { ProcurementController } from './procurement/procurement.controller.js';
 import { ProcurementService } from './procurement/procurement.service.js';
 import { SalesController } from './sales/sales.controller.js';
@@ -92,6 +96,8 @@ import { WebsiteService } from './website/website.service.js';
     OperationsController,
     MarketingController,
     DocumentsController,
+    CommunicationController,
+    PortalsController,
   ],
   providers: [
     AuthService,
@@ -117,6 +123,8 @@ import { WebsiteService } from './website/website.service.js';
     OperationsService,
     MarketingService,
     DocumentsService,
+    CommunicationService,
+    PortalsService,
     {
       provide: PAYMENT_GATEWAY_ADAPTER,
       useClass: MockPaymentGatewayAdapter,
