@@ -20,6 +20,8 @@ import { CatalogController } from './catalog/catalog.controller.js';
 import { CatalogService } from './catalog/catalog.service.js';
 import { CrmController } from './crm/crm.controller.js';
 import { CrmService } from './crm/crm.service.js';
+import { DocumentsController } from './documents/documents.controller.js';
+import { DocumentsService } from './documents/documents.service.js';
 import { EcommerceController } from './ecommerce/ecommerce.controller.js';
 import { EcommerceService } from './ecommerce/ecommerce.service.js';
 import { FulfillmentController } from './fulfillment/fulfillment.controller.js';
@@ -89,6 +91,7 @@ import { WebsiteService } from './website/website.service.js';
     LogisticsController,
     OperationsController,
     MarketingController,
+    DocumentsController,
   ],
   providers: [
     AuthService,
@@ -113,6 +116,7 @@ import { WebsiteService } from './website/website.service.js';
     LogisticsService,
     OperationsService,
     MarketingService,
+    DocumentsService,
     {
       provide: PAYMENT_GATEWAY_ADAPTER,
       useClass: MockPaymentGatewayAdapter,
