@@ -7,3 +7,4 @@ export * from './state-views.js';
 export * from './commerce.js';
 export * from './website.js';
 export * from './expansion.js';
+export * from './collaboration.js';
