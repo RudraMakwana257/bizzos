@@ -875,6 +875,274 @@ export interface ConsentRecordsTable {
   recorded_at: Generated<Date>;
 }
 
+export interface FoldersTable {
+  tenant_id: string;
+  id: string;
+  legal_entity_id: string;
+  parent_folder_id: string | null;
+  name: string;
+  visibility: Generated<'private' | 'team' | 'tenant' | 'portal'>;
+  created_at: Generated<Date>;
+  updated_at: Generated<Date>;
+}
+
+export interface DocumentsTable {
+  tenant_id: string;
+  id: string;
+  legal_entity_id: string;
+  folder_id: string | null;
+  title: string;
+  document_type: Generated<
+    'general' | 'contract' | 'policy' | 'knowledge_base' | 'invoice_attachment' | 'compliance'
+  >;
+  classification: Generated<'public' | 'internal' | 'confidential' | 'restricted'>;
+  status: Generated<'draft' | 'pending_approval' | 'approved' | 'archived' | 'deleted'>;
+  current_version_number: Generated<number>;
+  tags: Generated<string>;
+  ocr_text: string | null;
+  created_by_user_id: string;
+  created_at: Generated<Date>;
+  updated_at: Generated<Date>;
+}
+
+export interface FileObjectsTable {
+  tenant_id: string;
+  id: string;
+  object_key: string;
+  mime_type: string;
+  size_bytes: string | number;
+  checksum_sha256: string;
+  scan_status: Generated<'PENDING_SCAN' | 'CLEAN' | 'QUARANTINED'>;
+  scanner_ref: string | null;
+  scanned_at: Date | null;
+  created_by_user_id: string;
+  created_at: Generated<Date>;
+}
+
+export interface DocumentVersionsTable {
+  tenant_id: string;
+  id: string;
+  document_id: string;
+  file_object_id: string;
+  version_number: number;
+  checksum_sha256: string;
+  change_summary: string | null;
+  created_by_user_id: string;
+  created_at: Generated<Date>;
+}
+
+export interface DocumentSharesTable {
+  tenant_id: string;
+  id: string;
+  document_id: string;
+  document_version_id: string | null;
+  recipient_email: string | null;
+  permission: Generated<'view' | 'download'>;
+  token_hash: string;
+  expires_at: Date | string;
+  max_downloads: number | null;
+  download_count: Generated<number>;
+  revoked_at: Date | null;
+  revoke_reason: string | null;
+  created_by_user_id: string;
+  created_at: Generated<Date>;
+}
+
+export interface DocumentApprovalsTable {
+  tenant_id: string;
+  id: string;
+  document_id: string;
+  document_version_id: string;
+  approver_user_id: string;
+  status: Generated<'pending' | 'approved' | 'rejected'>;
+  note: string | null;
+  decision_note: string | null;
+  decided_at: Date | null;
+  created_at: Generated<Date>;
+}
+
+export interface RetentionHoldsTable {
+  tenant_id: string;
+  id: string;
+  document_id: string;
+  legal_hold: Generated<boolean>;
+  retain_until: Date | string | null;
+  reason: string;
+  lawful_basis: string;
+  released_at: Date | null;
+  release_reason: string | null;
+  created_by_user_id: string;
+  created_at: Generated<Date>;
+}
+
+export interface ChannelsTable {
+  tenant_id: string;
+  id: string;
+  legal_entity_id: string | null;
+  name: string;
+  slug: string;
+  channel_type: Generated<'public' | 'private' | 'direct' | 'announcement' | 'support'>;
+  description: string | null;
+  is_archived: Generated<boolean>;
+  created_by_user_id: string;
+  created_at: Generated<Date>;
+  updated_at: Generated<Date>;
+}
+
+export interface ChannelMembersTable {
+  tenant_id: string;
+  id: string;
+  channel_id: string;
+  user_id: string;
+  role: Generated<'owner' | 'moderator' | 'member' | 'guest'>;
+  revoked_at: Date | null;
+  revoke_reason: string | null;
+  joined_at: Generated<Date>;
+}
+
+export interface MessagesTable {
+  tenant_id: string;
+  id: string;
+  channel_id: string;
+  parent_message_id: string | null;
+  sender_user_id: string;
+  body: string;
+  attachment_document_ids: Generated<string>;
+  idempotency_key: string;
+  edited_at: Date | null;
+  deleted_at: Date | null;
+  created_at: Generated<Date>;
+}
+
+export interface AnnouncementsTable {
+  tenant_id: string;
+  id: string;
+  legal_entity_id: string | null;
+  channel_id: string | null;
+  title: string;
+  body: string;
+  priority: Generated<'normal' | 'high' | 'urgent'>;
+  published_by_user_id: string;
+  published_at: Date | string | null;
+  expires_at: Date | string | null;
+  created_at: Generated<Date>;
+}
+
+export interface NotificationsTable {
+  tenant_id: string;
+  id: string;
+  recipient_user_id: string;
+  channel: Generated<'in_app' | 'email' | 'sms' | 'push'>;
+  title: string;
+  body: string;
+  resource_type: string | null;
+  resource_id: string | null;
+  status: Generated<'pending' | 'sent' | 'read' | 'failed'>;
+  read_at: Date | null;
+  idempotency_key: string;
+  created_at: Generated<Date>;
+}
+
+export interface NotificationPreferencesTable {
+  tenant_id: string;
+  id: string;
+  user_id: string;
+  category: string;
+  in_app_enabled: Generated<boolean>;
+  email_enabled: Generated<boolean>;
+  sms_enabled: Generated<boolean>;
+  push_enabled: Generated<boolean>;
+  digest_frequency: Generated<'immediate' | 'daily' | 'weekly' | 'off'>;
+  updated_at: Generated<Date>;
+}
+
+export interface CalendarEventsTable {
+  tenant_id: string;
+  id: string;
+  legal_entity_id: string | null;
+  organizer_user_id: string;
+  title: string;
+  description: string | null;
+  starts_at: Date | string;
+  ends_at: Date | string;
+  timezone: Generated<string>;
+  location: string | null;
+  video_meeting_url: string | null;
+  attendee_user_ids: Generated<string>;
+  status: Generated<'scheduled' | 'canceled' | 'completed'>;
+  created_at: Generated<Date>;
+  updated_at: Generated<Date>;
+}
+
+export type PortalStakeholderType =
+  | 'CUSTOMER'
+  | 'EMPLOYEE'
+  | 'SUPPLIER'
+  | 'DISTRIBUTOR'
+  | 'FRANCHISEE'
+  | 'CONTRACTOR'
+  | 'ACCOUNTANT'
+  | 'AUDITOR'
+  | 'INVESTOR'
+  | 'PARTNER'
+  | 'DEVELOPER';
+
+export interface PortalConfigsTable {
+  tenant_id: string;
+  id: string;
+  legal_entity_id: string | null;
+  stakeholder_type: PortalStakeholderType;
+  slug: string;
+  is_enabled: Generated<boolean>;
+  branding: Generated<Record<string, unknown>>;
+  allowed_modules: Generated<string>;
+  created_at: Generated<Date>;
+  updated_at: Generated<Date>;
+}
+
+export interface PortalInvitationsTable {
+  tenant_id: string;
+  id: string;
+  portal_config_id: string;
+  email: string;
+  stakeholder_type: PortalStakeholderType;
+  token_hash: string;
+  status: Generated<'pending' | 'accepted' | 'revoked' | 'expired'>;
+  expires_at: Date | string;
+  accepted_at: Date | null;
+  revoked_at: Date | null;
+  invited_by_user_id: string;
+  created_at: Generated<Date>;
+}
+
+export interface ExternalMembershipsTable {
+  tenant_id: string;
+  id: string;
+  portal_config_id: string;
+  user_id: string;
+  party_id: string | null;
+  stakeholder_type: PortalStakeholderType;
+  status: Generated<'active' | 'suspended' | 'revoked'>;
+  revoked_at: Date | null;
+  revoke_reason: string | null;
+  created_at: Generated<Date>;
+  updated_at: Generated<Date>;
+}
+
+export interface PortalResourceGrantsTable {
+  tenant_id: string;
+  id: string;
+  external_membership_id: string;
+  resource_type: string;
+  resource_id: string;
+  scope: Generated<'read' | 'comment' | 'submit' | 'download' | 'manage'>;
+  expires_at: Date | string | null;
+  revoked_at: Date | null;
+  revoke_reason: string | null;
+  granted_by_user_id: string;
+  created_at: Generated<Date>;
+}
+
 export interface TenantDatabase {
   tenant_placement_fence: TenantPlacementFenceTable;
   legal_entities: LegalEntitiesTable;
@@ -942,4 +1210,22 @@ export interface TenantDatabase {
   time_entries: TimeEntriesTable;
   marketing_campaigns: MarketingCampaignsTable;
   consent_records: ConsentRecordsTable;
+  folders: FoldersTable;
+  documents: DocumentsTable;
+  file_objects: FileObjectsTable;
+  document_versions: DocumentVersionsTable;
+  document_shares: DocumentSharesTable;
+  document_approvals: DocumentApprovalsTable;
+  retention_holds: RetentionHoldsTable;
+  channels: ChannelsTable;
+  channel_members: ChannelMembersTable;
+  messages: MessagesTable;
+  announcements: AnnouncementsTable;
+  notifications: NotificationsTable;
+  notification_preferences: NotificationPreferencesTable;
+  calendar_events: CalendarEventsTable;
+  portal_configs: PortalConfigsTable;
+  portal_invitations: PortalInvitationsTable;
+  external_memberships: ExternalMembershipsTable;
+  portal_resource_grants: PortalResourceGrantsTable;
 }

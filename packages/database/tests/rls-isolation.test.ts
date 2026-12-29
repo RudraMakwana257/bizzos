@@ -84,6 +84,7 @@ describe('PostgreSQL 17 RLS isolation & pooled connection safety', () => {
       '20261218000100_tenant_plane_commerce_ledger_stock.sql',
       '20261218000200_tenant_plane_website_checkout.sql',
       '20261219000100_tenant_plane_hr_mfg_ops.sql',
+      '20261229000100_tenant_plane_collaboration_portals.sql',
     ]);
 
     const secondRun = await runMigrations(migrationPool);
